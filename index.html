@@ -722,7 +722,7 @@ function card(){
  for(let [x,dy,col] of [[9,16,'#bd48ee'],[-9,14,blue],[0,8,'#260634'],[0,0,color]])text(c,t,x,dy,size,col,0,max)
  c.restore()
  }
- word('准了！',79,77,'#fff31a')
+ c.save();c.translate(770,71);c.transform(1,0,-.14,1,0,0);text(c,'准了！',0,0,44,'#deb6f1');c.restore()
  let msg=Array.from((data.q||'心里默念的那件小事').replace(/\s+/g,' ')),lines=Math.ceil(msg.length/13)
  c.save();c.translate(450,230);c.rotate(-.028)
  let hh=lines*48+38
