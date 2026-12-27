@@ -164,6 +164,11 @@ dialog.intro #list{max-height:calc(96svh - 156px)}
 #contactBox a{display:inline-block;color:#58f5ff;user-select:text;margin:8px 0;font-size:17px}
 #contactBox p{font-size:14px;color:#efc6ff;margin:8px 0}
 #contactBox h2{color:#fff31a}
+#preview #resultAuthor{display:block;margin:2px auto 0;background:none;border:0;color:#d3abe7;font-size:13px;font-weight:500;padding:8px 22px;line-height:18px}
+dialog.result{padding-bottom:3px}
+#preview:not(.sharing) #pic{height:min(71svh,145vw,calc(98svh - 161px))}
+#author{right:63%;padding:0 8px}
+#feedback{left:39%}
 </style>
 <div id=boot><strong>准了！</strong><svg viewBox="0 0 250 177" aria-hidden="true"><use href="#block"/><use href="#block" transform="translate(250 32) scale(-1 1)"/></svg><div id=bootStatus role=status>正在准备木筊…</div><div id=loadBits>… 木筊　… 音乐</div><div><button hidden id=reloadBoot>重新加载</button><button id=retryAudio hidden>重试音乐</button><button id=quietBoot hidden>静音进入</button></div><div id=tip>理性娱乐，拒绝封建迷信。</div></div><main class=cover inert><canvas id=stage></canvas>
 <svg id="standin" viewBox="0 0 250 177" aria-hidden="true"><defs><g id="block"><path fill="currentColor" d="M117 4 65 7 24 27 4 63 6 95 21 120 53 142 54 95 70 53Z"/><path fill="#fff" opacity=".27" d="M117 4 65 7 24 27 4 63 53 29Z"/><path opacity=".27" d="M117 4 66 39 40 83 42 123 53 142 54 95 70 53Z"/><path opacity=".12" d="M4 63 40 83 53 142 21 120 6 95Z"/></g></defs><use href="#block"/><use href="#block" transform="translate(250 32) scale(-1 1)"/></svg><button hidden id=loadRetry>重新加载</button><header>
@@ -194,7 +199,7 @@ dialog.intro #list{max-height:calc(96svh - 156px)}
 <div id=toast hidden></div></main>
 <dialog id=modal><div class=row><h2 id=heading></h2><button id=closeBtn>返回</button></div><div id=list></div><div id=guideActions hidden><label><input id=skipIntro type=checkbox>不再提示</label><button id=gotIt>我知道了</button></div><section id=preview>
 <img id=pic alt="裁决海报">
-<div class=normal><button id=again class=primary>再掷一次</button><div class=row><button id=another>换个问题</button><button id=send>晒结果 ↗</button></div></div>
+<div class=normal><button id=again class=primary>再掷一次</button><div class=row><button id=another>换个问题</button><button id=send>晒结果 ↗</button></div><button id=resultAuthor>联系作者</button></div>
 <div class=options><div id=earned></div><div class=row><label><input id=hideCount type=checkbox>隐藏投掷次数</label></div>
 <p>长按海报保存或转发给朋友</p><div class=row><button id=backPic>返回</button><button id=save>保存图片</button><button id=link>邀朋友玩</button></div></div><button hidden id=share></button>
 </section></dialog>
@@ -680,7 +685,7 @@ $('award').onclick=()=>{
  openPanel('隐藏成就 '+catalog.filter((_,j)=>has(j)).length+' / '+catalog.length)
  gallery()
 }
-$('author').onclick=()=>{
+$('resultAuthor').onclick=$('author').onclick=()=>{clearPrize();
  if(!$('authorQR').hasAttribute('src'))$('authorQR').src='author.webp'
  $('contactBox').showModal()
 }
