@@ -142,8 +142,30 @@ dialog.intro #list{max-height:calc(96svh - 156px)}
 .rules .egg{color:#ffed34;font-weight:bold;margin:10px 0 5px}
 .rules .egg+p{margin-top:0}
 @media(max-height:760px){.rules .faces{padding:4px 6px;margin:5px 0}.rules .faces svg{max-width:63px}.rules footer{margin-top:6px}.rules .egg{margin:5px 0}}
+#boot{position:fixed;inset:0;z-index:80;margin:auto;max-width:min(540px,68svh);background:radial-gradient(ellipse at center,#591097,#210134 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2.5svh}
+#boot:before{content:'';position:absolute;inset:10px;border:2px solid #913ccc;border-radius:22px;pointer-events:none}
+#boot strong{font-size:min(22vw,11svh);transform:skew(-12deg) rotate(-6deg);text-shadow:3px 5px #250131,-4px 8px cyan,6px 9px #db55ef;font-weight:1000}
+#boot svg{width:min(40vw,19svh);margin:4svh 0;color:#ff4239;animation:bob .8s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-12px) rotate(5deg)}}
+#bootStatus{font-size:19px}
+#loadBits{font-size:14px;color:#42f2ff}
+#tip{position:absolute;bottom:11%;font-size:min(4.2vw,17px);color:#efbbff}
+#boot button,#inviteBox button{background:#fff31a;color:#230434;font-size:15px}
+#inviteBox{width:min(90vw,390px);padding:22px;border:2px solid #a451de}
+#inviteBox textarea{resize:none;line-height:1.5;overflow-wrap:anywhere;width:100%;font-size:16px;color:#230434;background:#fff;border:0;padding:12px;border-radius:9px;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+#inviteBox p{font-size:15px;color:#f2d4ff}
+#inviteBox #copyNote{color:#4bfaff;min-height:24px}
+#inviteBox button{width:48%}
+#inviteBox #inviteBack{background:transparent;color:#fff31a}
+#feedback{left:38%;white-space:nowrap;padding:0 3px}
+#author{position:absolute;bottom:0;height:4.5cqh;right:64%;padding:0 5px;font-size:clamp(12px,1.7cqh,15px);color:#60f6ff}
+#contactBox{width:min(90vw,376px);text-align:center;border:2px solid #a864da}
+#contactBox img{display:block;width:min(72vw,36svh,265px);height:auto;margin:16px auto;border-radius:14px;user-select:auto;-webkit-touch-callout:default}
+#contactBox a{display:inline-block;color:#58f5ff;user-select:text;margin:8px 0;font-size:17px}
+#contactBox p{font-size:14px;color:#efc6ff;margin:8px 0}
+#contactBox h2{color:#fff31a}
 </style>
-<main class=cover><canvas id=stage></canvas>
+<div id=boot><strong>准了！</strong><svg viewBox="0 0 250 177" aria-hidden="true"><use href="#block"/><use href="#block" transform="translate(250 32) scale(-1 1)"/></svg><div id=bootStatus role=status>正在准备木筊…</div><div id=loadBits>… 木筊　… 音乐</div><div><button hidden id=reloadBoot>重新加载</button><button id=retryAudio hidden>重试音乐</button><button id=quietBoot hidden>静音进入</button></div><div id=tip>理性娱乐，拒绝封建迷信。</div></div><main class=cover inert><canvas id=stage></canvas>
 <svg id="standin" viewBox="0 0 250 177" aria-hidden="true"><defs><g id="block"><path fill="currentColor" d="M117 4 65 7 24 27 4 63 6 95 21 120 53 142 54 95 70 53Z"/><path fill="#fff" opacity=".27" d="M117 4 65 7 24 27 4 63 53 29Z"/><path opacity=".27" d="M117 4 66 39 40 83 42 123 53 142 54 95 70 53Z"/><path opacity=".12" d="M4 63 40 83 53 142 21 120 6 95Z"/></g></defs><use href="#block"/><use href="#block" transform="translate(250 32) scale(-1 1)"/></svg><button hidden id=loadRetry>重新加载</button><header>
 <button id=make>✎ 制作自己的圣杯</button><button id=back aria-label="返回封面">‹</button>
 <button id=historyBtn aria-label="事件簿"><svg viewBox="0 0 24 24"><path d="M2 4Q7 2 12 6Q17 2 22 4V20Q17 18 12 21Q7 18 2 20ZM12 6V21"/></svg></button>
@@ -157,7 +179,7 @@ dialog.intro #list{max-height:calc(96svh - 156px)}
 <use href="#wing"/><use href="#wing" transform="translate(160 0) scale(-1 1)"/></svg>
 <h1>准了<span>!</span></h1><h2>大事看自己，小事听天意。</h2></div>
 <div id=carousel><button id=prev aria-label="上一款">‹</button><button id=next aria-label="下一款">›</button></div>
-<div id=skinName></div><button id=enter class=primary >问个小事</button></section>
+<div id=skinName></div><button id=enter class=primary >问个小事</button><button id=author>联系作者</button></section>
 <section id=ask class=paper><h2>想问点什么？</h2>
 <textarea rows=2 id=q maxlength=36 placeholder="写下你纠结的事…" aria-label="输入问题"></textarea>
 <div class=row>试试这些<button id=mix>换一批 ↻</button></div><div id=suggestions></div>
@@ -176,7 +198,7 @@ dialog.intro #list{max-height:calc(96svh - 156px)}
 <div class=options><div id=earned></div><div class=row><label><input id=hideCount type=checkbox>隐藏投掷次数</label></div>
 <p>长按海报保存或转发给朋友</p><div class=row><button id=backPic>返回</button><button id=save>保存图片</button><button id=link>邀朋友玩</button></div></div><button hidden id=share></button>
 </section></dialog>
-<audio id=beat src=mobile.wav preload=none loop></audio>
+<dialog id=contactBox><div class=row><h2>联系作者</h2><button id=contactBack>返回</button></div><img id=authorQR alt="作者微信二维码" width=670 height=670><p>微信长按识别，或扫码加我</p><a href="mailto:funy_zhang@yeah.net">funy_zhang@yeah.net</a></dialog><dialog id=inviteBox><h2>邀朋友玩</h2><p>发给朋友，让他们问自己的小事。<br>你的问题和结果不会一起发出去。</p><textarea rows=6 id=inviteUrl aria-label="邀请文案和链接" readonly></textarea><p id=copyNote role=status></p><div class=row><button id=inviteBack>返回海报</button><button id=copyUrl>复制邀请</button></div></dialog><audio id=beat preload=auto loop playsinline></audio>
 <script>
 (()=>{
 let track=()=>{};import('./feedback.mjs').then(m=>track=m.track).catch(()=>{})
@@ -537,7 +559,7 @@ function settle(){
 }
 go.onclick=start
 let touched=false,blocked=false
-function music(){
+function music(){if(!started)return;
  if(!data.sound||document.hidden||phase==='flying'){beat.pause();return}
  if(!beat.paused)return
  beat.volume=.34
@@ -556,7 +578,6 @@ document.addEventListener('click',e=>{
 document.addEventListener('visibilitychange',music)
 document.addEventListener('WeixinJSBridgeReady',music,{once:true})
 document.addEventListener('touchend',e=>{if(!$('sound').contains(e.target)){touched=true;music()}},{passive:true})
-music()
 $('sound').onclick=()=>{if(data.sound&&beat.paused&&$('sound').classList.contains('tapSound')){music();return}$('sound').classList.remove('tapSound');data.sound=!data.sound;save();music();clickSound();update()}
 function show(where){clearPrize();
  page=where;main.className=where;reset();q.value=where==='ask'?(data.draft??data.q):data.q
@@ -659,12 +680,28 @@ $('award').onclick=()=>{
  openPanel('隐藏成就 '+catalog.filter((_,j)=>has(j)).length+' / '+catalog.length)
  gallery()
 }
-const offline=location.protocol==='file:'
-$('link').onclick=async()=>{
- const url=location.origin+location.pathname
- if(offline){openPanel('邀朋友试玩');$('list').textContent='这是离线版，把整个 HTML 文件发给朋友，用浏览器打开就能玩。你的问题和记录不会随文件发送。';return}
- try{await navigator.clipboard.writeText(url);toast('已复制试玩链接')}catch{prompt('复制试玩链接',url)}
+$('author').onclick=()=>{
+ if(!$('authorQR').hasAttribute('src'))$('authorQR').src='author.webp'
+ $('contactBox').showModal()
 }
+$('contactBack').onclick=()=>$('contactBox').close()
+const inv=$('inviteBox'),urlBox=$('inviteUrl'),copyNote=$('copyNote')
+function copyInvite(){
+ copyNote.textContent='也可以长按文案，手动复制。'
+ function manual(){
+  if(!inv.open)return
+  urlBox.focus();urlBox.select();urlBox.setSelectionRange(0,urlBox.value.length)
+  copyNote.textContent='请长按上方文案，选择「复制」。'
+ }
+ try{navigator.clipboard.writeText(urlBox.value).then(()=>copyNote.textContent='文案和链接已复制，去微信粘贴吧！',manual)}catch{manual()}
+}
+$('link').onclick=()=>{
+ urlBox.value='大事看自己，小事听天意。纠结了？来「准了！」掷两下，看天意站不站你这边😈 https://zhangfengyuan551-cloud.github.io/zhunle/'
+ inv.showModal();copyInvite()
+}
+$('copyUrl').onclick=copyInvite
+urlBox.onclick=()=>urlBox.select()
+$('inviteBack').onclick=()=>inv.close()
 function card(){
  const cv=document.createElement('canvas');cv.width=900;cv.height=1390
  const c=cv.getContext('2d'),a=['#fff31a','#ff6268','#f0a1ff'][answer.k],blue='#44f4ff'
@@ -753,9 +790,44 @@ requestAnimationFrame(idle)
 
 for(let [el,kind] of [['send','share'],['link','invite'],['save','save']])$(el).addEventListener('click',e=>{if(e.isTrusted)track(kind,answer?.metrics)})
 
+const boot=$('boot'),statusLine=$('bootStatus'),bootTips=['理性娱乐，拒绝封建迷信。','问件小事，比如今天奶茶加糖吗？','左右滑动，给木筊换个造型。','连点三下，停手就掷！','多问几次，解锁隐藏彩蛋。','试试把猫咪贴在木筊上。']
+let tipIndex=0,photoOK=false,songOK=false,skipSong=false,songError=false,slowNet=false,started=false,attempt=0
+const tipLoop=setInterval(()=>{$('tip').textContent=bootTips[++tipIndex%bootTips.length]},2600)
+function refreshBoot(){
+ if(started)return
+ let core=readyNow&&photoOK
+ $('loadBits').textContent=[core?'✓ 木筊':'… 木筊',songOK?'✓ 音乐':'… 音乐'].join('　')
+ $('reloadBoot').hidden=!(failed||slowNet&&!core)
+ $('retryAudio').hidden=!(songError||slowNet&&!songOK)
+ $('quietBoot').hidden=!(core&&!songOK&&(songError||slowNet))
+ statusLine.textContent=failed?'木筊加载失败':songError?'音乐没加载好':!core?'正在准备木筊…':'正在准备音乐…'
+ if(!core||!(songOK||skipSong))return
+ started=true;clearInterval(tipLoop);clearTimeout(bootDelay);boot.hidden=true;main.inert=false;music()
+}
+const bootDelay=setTimeout(()=>{slowNet=true;refreshBoot()},8000)
+$('reloadBoot').onclick=()=>retry.click()
+$('quietBoot').onclick=()=>{skipSong=true;data.sound=false;refreshBoot()}
+async function fetchSong(){
+ const id=++attempt
+ songError=false;refreshBoot()
+ try{
+  let res=await fetch('loop.mp3'+(id>1?'?r='+Date.now():''))
+  if(!res.ok)throw Error()
+  let blob=await res.blob()
+  if(attempt!==id)return
+  beat.src=URL.createObjectURL(blob)
+  beat.onerror=()=>{if(id!==attempt)return;songError=true;refreshBoot()}
+  beat.onloadedmetadata=()=>{if(id!==attempt)return;songOK=true;refreshBoot()}
+  beat.load()
+  // Some embedded browsers defer media events until the first tap.
+  setTimeout(()=>{if(id===attempt&&!songError&&blob.size){songOK=true;refreshBoot()}},700)
+ }catch{if(id===attempt){songError=true;refreshBoot()}}
+}
+$('retryAudio').onclick=()=>{statusLine.textContent='音乐重新加载中…';fetchSong()}
+
 const retry=$('loadRetry')
 function failLoad(){
- failed=true;retry.hidden=false
+ failed=true;refreshBoot();retry.hidden=false
  retry.textContent='加载失败 · 点此重试'
  if(queued)power.textContent='加载失败'
 }
@@ -763,10 +835,10 @@ retry.onclick=()=>{const u=new URL(location.href);u.searchParams.set('retry',Dat
 const slow=setTimeout(()=>{if(!readyNow&&!failed){retry.hidden=false;retry.textContent='加载较慢 · 点此重试'}},9000)
 function checkReady(){
  if(!rendered)return
- clearTimeout(slow);readyNow=true;retry.hidden=true
+ clearTimeout(slow);readyNow=true;refreshBoot();retry.hidden=true
  if(queued&&page==='play'){queued=false;fly()}
 }
-model(skin);reset()
+model(skin);reset();main.inert=true;fetchSong()
 const suffix=new URL(location.href).searchParams.has('retry')?'?r='+Date.now():''
 import('./three.mjs'+suffix).then(lib=>{
  T=lib;({Quaternion,Euler,Vector3}=T)
@@ -784,6 +856,6 @@ scene.add(...mesh,...shade)
 
  rendered=true;model(skin);fit();$('standin').style.display='none';checkReady()
 }).catch(failLoad)
-loadPhoto()
+loadPhoto().then(()=>{photoOK=true;refreshBoot()}).catch(failLoad)
 
 })()</script></html>
