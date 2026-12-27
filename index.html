@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#200336"><title>准了！大事看自己，小事听天意。</title>
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#200336"><link rel="modulepreload" href="./three.mjs" fetchpriority="high"><title>准了！大事看自己，小事听天意。</title>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--yellow:#fff311;--ink:#25033d;--cyan:#25eefa;--lilac:#e398ff}
 body{background:#0f011b;color:var(--yellow);margin:0;font:800 17px system-ui,"PingFang SC",sans-serif}
@@ -192,8 +192,8 @@ function text(c,t,x,y,size,color=ink,edge=0,max=765){
  c.fillStyle=color;c.fillText(t,x,y,max)
 }
 const main=document.querySelector('main'),power=$('power')
-let T,R,Quaternion,Euler,Vector3,view,scene,cam,map,mesh,geo,shape,shade
-let rendered=false,physics=false,queued=false,failed=false
+let T,Quaternion,Euler,Vector3,view,scene,cam,map,mesh,geo,shape,shade
+let rendered=false,queued=false,failed=false
 const dt=1/120
 function point(i,j){
  const u=(i-5)/5,r=(1-u*u)**.62,t=j*Math.PI/6
@@ -212,38 +212,78 @@ function cameraHeight(t,zoom=true){let u=zoom?Math.min(1,t/.42):0;return 10.5/(1
 
 function face(b){let q=b.rotation();return 1-2*(q.x*q.x+q.z*q.z)}
 function simulate(initial,collide=true,hit=()=>{}){
- const w=new R.World({x:0,y:-19,z:0}),ev=new R.EventQueue(true)
- w.timestep=dt;w.numSolverIterations=6
- const parts=new Map()
- for(let [x,y,z,a,b,c] of [[0,-.2,0,6,.2,6],[-4.2,4,0,.2,12,5],[4.2,4,0,.2,12,5],[0,4,-3.2,6,12,.2],[0,4,3.2,6,12,.2]]){
- let h=w.createCollider(R.ColliderDesc.cuboid(a,b,c).setTranslation(x,y,z).setRestitution(.27).setFriction(.57))
- parts.set(h.handle,-1)
+ const V=Vector3, center=new V(0,.21,-.075),cross=(a,b)=>new V().crossVectors(a,b)
+ const nodes=[],lobes=[]
+ for(let i=0;i<=10;i++){
+  for(let j=0;j<=(i===0||i===10?0:6);j++)nodes.push(new V(...point(i,j)).sub(center))
+  let u=(i-5)/5,r=(1-u*u)**.62
+  lobes.push([new V(1.39*u,.29*r,.87*u*u-.31).sub(center),.11+.32*r])
  }
- const bodies=initial.map(({p,q,v,a},id)=>{
- let b=w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...p).setRotation(q).setLinvel(...v).setAngvel(new Vector3(...a)).setAngularDamping(1.05).setCcdEnabled(true))
- for(let i=0;i<10;i+=2){
- let pts=[]
- for(let j=i;j<=i+2;j++)for(let k=0;k<=6;k++)pts.push(...point(j,k))
- let desc=R.ColliderDesc.convexHull(new Float32Array(pts)).setFriction(.59).setRestitution(.295).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS)
- if(!collide)desc.setCollisionGroups(id?0x20002:0x10001)
- parts.set(w.createCollider(desc,b).handle,id)
+ const bodies=initial.map(({p,q,v,a})=>({
+  p:new V(...p),q:q.clone(),v:new V(...v),a:new V(...a),pts:nodes.map(()=>new V()),balls:lobes.map(()=>new V()),
+  translation(){return this.p.clone().sub(center.clone().applyQuaternion(this.q))},rotation(){return this.q}
+ }))
+ let steps=0,quiet=0,air=false,touch=false,near=false
+ const planes=[[new V(0,1,0),0],[new V(1,0,0),4],[new V(-1,0,0),4],[new V(0,0,1),3],[new V(0,0,-1),3]]
+ const speed=(b,r)=>cross(b.a,r).add(b.v)
+ function push(b,r,n,j){
+  b.v.addScaledVector(n,j);b.a.addScaledVector(cross(r,n),j*2.4)
  }
- return b
- })
- let quiet=0,steps=0,air=false,touch=false
- return {bodies,get air(){return air},get touch(){return touch},get steps(){return steps},
+ return {bodies,get near(){return near},get air(){return air},get touch(){return touch},get steps(){return steps},free(){},
  tick(){
- steps++;w.step(ev)
- ev.drainCollisionEvents((a,b,start)=>{
- if(!start)return
- let pair=parts.get(a)>=0&&parts.get(b)>=0&&parts.get(a)!==parts.get(b)
- if(pair){touch=true;if(bodies.every(b=>b.translation().y>1.65))air=true}
- let speed=Math.max(...bodies.map(b=>new Vector3().copy(b.linvel()).length()))
- if(speed>1)hit(pair,speed)
- })
- quiet=bodies.every(b=>b.isSleeping()||(new Vector3().copy(b.linvel()).length()<.16&&new Vector3().copy(b.angvel()).length()<.27))?quiet+1:0
- return quiet>=24
- },free(){ev.free();w.free()}}
+  steps++;near=false
+  const contacts=[]
+  function contact(a,b,r,s,n,d){
+   const rel=()=>{let v=speed(a,r);return b?v.sub(speed(b,s)):v}
+   const mass=u=>1+2.4*cross(r,u).lengthSq()+(b?1+2.4*cross(s,u).lengthSq():0)
+   const apply=(u,j)=>{push(a,r,u,j);if(b)push(b,s,u,-j)}
+   const closing=-rel().dot(n),goal=Math.min(2,Math.max(0,d-.002)*22)+(closing>1.4?.29*closing:0)
+   if(closing>1.5)hit(!!b,closing)
+   let impulse=0,friction=new V(),den=mass(n)
+   contacts.push(()=>{
+    let next=Math.max(0,impulse+(goal-rel().dot(n))/den)
+    if(!next&&!impulse)return
+    apply(n,next-impulse);impulse=next
+    let u=rel();u.addScaledVector(n,-u.dot(n));let l=u.length()
+    if(l<1e-7)return
+    u.divideScalar(l)
+    let f=friction.clone().addScaledVector(u,-l/mass(u)).clampLength(0,.58*impulse)
+    apply(f.clone().sub(friction),1);friction=f
+   })
+  }
+  for(let b of bodies){
+   b.v.y-=19*dt;b.p.addScaledVector(b.v,dt)
+   b.a.multiplyScalar(1/(1+1.05*dt))
+   let angle=b.a.length()*dt
+   if(angle)b.q.premultiply(new Quaternion().setFromAxisAngle(b.a.clone().normalize(),angle)).normalize()
+   for(let i=0;i<lobes.length;i++)b.balls[i].copy(lobes[i][0]).applyQuaternion(b.q).add(b.p)
+   if(b.p.y>1.8&&Math.abs(b.p.x)<2.2&&Math.abs(b.p.z)<1.2)continue
+   for(let i=0;i<nodes.length;i++)b.pts[i].copy(nodes[i]).applyQuaternion(b.q)
+   for(let [n,limit] of planes){
+    let gap=b.p.dot(n)+limit
+    if(gap>1.8)continue
+    for(let r of b.pts){let depth=-gap-r.dot(n);if(depth>0)contact(b,null,r,null,n,depth)}
+   }
+  }
+  let [a,b]=bodies
+  if(collide&&a.p.distanceToSquared(b.p)<14){
+   let depth=0,i0,j0
+   for(let i=0;i<11;i++)for(let j=0;j<11;j++){
+    let d=lobes[i][1]+lobes[j][1]-a.balls[i].distanceTo(b.balls[j])
+    if(d>-.035)near=true
+    if(d>depth){depth=d;i0=i;j0=j}
+   }
+   if(depth>0){
+    touch=true;if(Math.min(a.p.y,b.p.y)>1.65)air=true
+    let n=a.balls[i0].clone().sub(b.balls[j0]).normalize()
+    let p=a.balls[i0].clone().addScaledVector(n,depth/2-lobes[i0][1])
+    contact(a,b,p.clone().sub(a.p),p.sub(b.p),n,depth)
+   }
+  }
+  if(contacts.length)for(let i=0;i<7;i++)for(let solve of contacts)solve()
+  quiet=bodies.every(b=>b.p.y<1.7&&b.v.length()<.26&&b.a.length()<.31)?quiet+1:0
+  return quiet>=24
+ }}
 }
 function lens(cam,t,zoom,aspect){
  const width=cameraHeight(t,zoom)*Math.max(1,14*aspect/8.53)
@@ -461,8 +501,7 @@ function settle(){
  answer.metrics={skin,taps:press,outcome:k,repeats:i.n,copy:({3:12,5:13,10:14})[i.n]??(4*k+replies[k].findIndex(r=>r[0]===title))}
  track('throw',answer.metrics)
  let [a,b]=sim.bodies
- let dist=new T.Vector3().copy(a.translation()).distanceTo(b.translation()),near=false
- for(let x=0;x<a.numColliders()&&!near;x++)for(let y=0;y<b.numColliders();y++)if(a.collider(x).contactCollider(b.collider(y),.035)){near=true;break}
+ let dist=new T.Vector3().copy(a.translation()).distanceTo(b.translation()),near=sim.near
  answer.won=check(i,k,prev,run,dist,near,new Date().getHours())
  save();phase='result';music();$('share').onclick();announce(answer.won)
  clickSound([666,250,418][k],.17)
@@ -694,7 +733,7 @@ function failLoad(){
 retry.onclick=()=>{const u=new URL(location.href);u.searchParams.set('retry',Date.now());location.replace(u)}
 const slow=setTimeout(()=>{if(!readyNow&&!failed){retry.hidden=false;retry.textContent='加载较慢 · 点此重试'}},9000)
 function checkReady(){
- if(!rendered||!physics)return
+ if(!rendered)return
  clearTimeout(slow);readyNow=true;retry.hidden=true
  if(queued&&page==='play'){queued=false;fly()}
 }
@@ -715,9 +754,6 @@ shade=[0,1].map(()=>new T.Mesh(new T.CircleGeometry(1,36),new T.MeshBasicMateria
 scene.add(...mesh,...shade)
 
  rendered=true;model(skin);fit();$('standin').style.display='none';checkReady()
-}).catch(failLoad)
-import('./rapier.mjs'+suffix).then(async lib=>{
- R=lib.default;await R.init();physics=true;checkReady()
 }).catch(failLoad)
 loadPhoto()
 
