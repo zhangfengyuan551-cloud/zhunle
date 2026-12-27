@@ -131,6 +131,17 @@ dialog.intro #list{max-height:calc(96svh - 156px)}
 .faces b{font-size:20px;color:#fff31a;margin-right:9px}
 .faces span{font-size:14px;color:#e4b0fb}
 .rules footer{text-align:center;color:#ffed34;font-weight:bold;margin-top:15px}
+#prize{position:absolute;top:6%;left:50%;translate:-50%;width:min(92%,400px);padding:15px 12px;display:flex;align-items:center;text-align:left;gap:9px;z-index:12;color:#290339;background:#fff31a;border:3px solid #290339;border-radius:18px;box-shadow:0 5px #38f6ff,0 10px 24px #14002099;animation:pop .26s ease-out;line-height:1.35;font-size:15px;white-space:normal}
+#prize canvas{width:22%;height:auto;flex:none}
+#prize span{flex:1;min-width:0}
+#prize b,#prize small,#prize em{display:block}
+#prize b{font-size:clamp(21px,6vw,27px);font-weight:1000;transform:skew(-7deg);margin:3px 0}
+#prize small{font-size:13px;color:#732398}
+#prize em{margin-top:4px;font-style:normal;font-weight:500;font-size:14px}
+#prize i{position:absolute;right:12px;top:9px;font-size:19px;font-style:normal}
+.rules .egg{color:#ffed34;font-weight:bold;margin:10px 0 5px}
+.rules .egg+p{margin-top:0}
+@media(max-height:760px){.rules .faces{padding:4px 6px;margin:5px 0}.rules .faces svg{max-width:63px}.rules footer{margin-top:6px}.rules .egg{margin:5px 0}}
 </style>
 <main class=cover><canvas id=stage></canvas>
 <svg id="standin" viewBox="0 0 250 177" aria-hidden="true"><defs><g id="block"><path fill="currentColor" d="M117 4 65 7 24 27 4 63 6 95 21 120 53 142 54 95 70 53Z"/><path fill="#fff" opacity=".27" d="M117 4 65 7 24 27 4 63 53 29Z"/><path opacity=".27" d="M117 4 66 39 40 83 42 123 53 142 54 95 70 53Z"/><path opacity=".12" d="M4 63 40 83 53 142 21 120 6 95Z"/></g></defs><use href="#block"/><use href="#block" transform="translate(250 32) scale(-1 1)"/></svg><button hidden id=loadRetry>重新加载</button><header>
@@ -458,10 +469,28 @@ function medal(j,owned=true){
  text(c,owned?catalog[j][4]:'?',48,39,38,a)
  return cv
 }
+let prizeTimer
+const prize=document.createElement('button')
+prize.id='prize';prize.setAttribute('aria-live','polite')
+function clearPrize(){clearTimeout(prizeTimer);prize.remove()}
 function announce(ids){
+ clearPrize()
  if(!ids.length)return
- let j=ids[0],b=catalog[j];let el0=$('toast');(modal.open?modal:main).append(el0);toast('')
- let el=$('toast');el.replaceChildren(medal(j),document.createTextNode('解锁「'+b[0]+'」'+(ids.length>1?' +'+(ids.length-1):'')+'\n'+b[2]))
+ let index=0
+ function next(){
+  clearPrize()
+  if(index>=ids.length)return
+  const j=ids[index++],[name,rule,line]=catalog[j]
+  const content=document.createElement('span')
+  content.innerHTML='<small>解锁隐藏成就'+(ids.length>1?' · '+index+'/'+ids.length:'')+'</small><b>'+name+'</b>'+rule+'<em>'+line+'</em>'
+  const icon=document.createElement('i')
+  icon.textContent=index<ids.length?'›':'×'
+  prize.replaceChildren(medal(j),content,icon)
+  prize.onclick=next
+  ;(modal.open?modal:main).append(prize)
+  prizeTimer=setTimeout(next,4200)
+ }
+ next()
  ;[620,830,1240].forEach((f,n)=>setTimeout(()=>clickSound(f,.14),n*90))
 }
 const old={'重要的事':'同一题连续三次结果相同','心里有数':'同一题掷满10次并集齐三种结果'}
@@ -529,7 +558,7 @@ document.addEventListener('WeixinJSBridgeReady',music,{once:true})
 document.addEventListener('touchend',e=>{if(!$('sound').contains(e.target)){touched=true;music()}},{passive:true})
 music()
 $('sound').onclick=()=>{if(data.sound&&beat.paused&&$('sound').classList.contains('tapSound')){music();return}$('sound').classList.remove('tapSound');data.sound=!data.sound;save();music();clickSound();update()}
-function show(where){
+function show(where){clearPrize();
  page=where;main.className=where;reset();q.value=where==='ask'?(data.draft??data.q):data.q
  $('question').textContent=data.q||'心里默念的那件小事'
  if(where==='ask')suggest()
@@ -569,7 +598,7 @@ $('mix').onclick=suggest
 
 $('accept').onclick=()=>{if(!q.value.trim()){q.focus();return}delete data.draft;data.q=q.value.trim();save();show('play')}
 $('silent').onclick=()=>{delete data.draft;data.q='';save();show('play')}
-function openPanel(t,preview=false){
+function openPanel(t,preview=false){clearPrize();
  if(phase==='charging')reset()
  modal.classList.toggle('result',preview)
  $('heading').textContent=t;$('preview').hidden=!preview;$('list').replaceChildren();if(!modal.open)modal.showModal()
@@ -580,7 +609,7 @@ function intro(){
  $('skipIntro').checked=false
  openPanel('怎么玩？')
  const face=(flat,right)=>'<g transform="'+(right?'translate(96 5) scale(-1 1)':'translate(4 0)')+'"><path fill="'+(flat?'#ff3944':'#bb202c')+'" d="M40 2Q-26 15 22 61Q17 28 40 2Z" stroke="#ff9090" stroke-width="1.3"/>'+(flat?'':'<path fill="#ff5145" d="M40 2Q-26 15 22 61L10 35 18 17Z"/><path fill="#ff9a82" d="M40 2Q8 8 5 24L18 17Z"/>')+'</g>'
- $('list').innerHTML='<div class="rules"><p>「准了！」是个帮你拿小主意的电子玩具，灵感来自闽南掷筊。</p><p>问件能用“行不行”回答的小事。<br><em>连点三下或更多，停手就掷！</em></p>'+
+ $('list').innerHTML='<div class="rules"><p class="egg">多问几次，说不定就能解锁隐藏彩蛋！</p><p>「准了！」是个帮你拿小主意的电子玩具，灵感来自闽南掷筊。</p><p>问件能用“行不行”回答的小事。<br><em>连点三下或更多，停手就掷！</em></p>'+
  [['圣筊','一平一凸','行，去吧！',true,false],['阴筊','两面都凸','这回先算了。',false,false],['笑筊','两面都平','没说准，随缘吧！',true,true]].map(([name,sides,meaning,l,r])=>'<div class="faces"><svg aria-hidden="true" viewBox="0 0 100 70">'+face(l,false)+face(r,true)+'</svg><div><b>'+name+'</b><span>'+sides+'</span><br>'+meaning+'</div></div>').join('')+'<footer>大事看自己，小事听天意。</footer></div>'
  $('list').scrollTop=0
 }
@@ -695,7 +724,7 @@ $('share').onclick=()=>{mode(false);openPanel('投掷结果',true);tag.hidden=!a
  $('hideCount').checked=false;card()}
 $('hideCount').onchange=card
 $('save').onclick=()=>{let a=document.createElement('a');a.href=$('pic').src;a.download='准了.png';a.click()}
-function mode(on){
+function mode(on){clearPrize();
  $('preview').classList.toggle('sharing',on)
  $('save').hidden=/MicroMessenger/i.test(navigator.userAgent)
  modal.scrollTop=0
@@ -710,7 +739,7 @@ $('gotIt').onclick=()=>{
  if($('skipIntro').checked){data.skipIntro=true;save()}
  modal.close();show('ask')
 }
-modal.onclose=()=>{modal.classList.remove('intro');$('guideActions').hidden=true;main.append($("toast"));$("toast").hidden=true;if(phase==='result'){show(dest);dest='play'}}
+modal.onclose=()=>{clearPrize();modal.classList.remove('intro');$('guideActions').hidden=true;main.append($("toast"));$("toast").hidden=true;if(phase==='result'){show(dest);dest='play'}}
 window.addEventListener('resize',fit)
 async function loadPhoto(){
 try{let src=localStorage.getItem('zhunlePic');if(src){let im=new Image;im.src=src;await im.decode();photo=im;cx.drawImage(im,0,0);if(map)map.needsUpdate=true}}catch{}
