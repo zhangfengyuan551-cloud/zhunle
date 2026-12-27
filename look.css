@@ -75,3 +75,15 @@ dialog:after{background-position:70% 5%,98% 26%,2% 70%,95% 96%;opacity:.24}
 dialog.result:after{display:none}
 dialog.result:before{inset:0;opacity:.5}
 .ask:after{display:none}
+.medals{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:8px 0}
+.medals button{border:1px solid #9052ba66;border-radius:10px;background:#200337bb;font-size:clamp(11px,3.3vw,14px);padding:11px 0;opacity:1}
+.medals canvas{display:block;width:60%;max-width:64px;margin:0 auto 6px}
+.detail,#toast{white-space:pre-line;display:flex;align-items:center;gap:9px;font-size:14px;line-height:1.5}
+.detail{background:#240336;border:2px solid #b476e7;padding:10px;border-radius:12px;margin:12px 0}
+.detail canvas,#toast canvas{width:52px;flex:none}
+#toast{animation:pop .26s ease-out;box-shadow:0 5px #200438;pointer-events:none}
+#earned{display:flex;overflow:auto;gap:6px}
+#earned button{font-size:13px;padding:4px 8px;white-space:nowrap;margin:auto}
+#earned:not(:empty)+img{height:50svh}
+#preview label{font-size:clamp(11px,3.35vw,14px)}
+@media(max-width:365px){#another{font-size:12px;padding:6px}}

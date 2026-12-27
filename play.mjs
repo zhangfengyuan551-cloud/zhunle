@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),q=$('q'),go=$('go'),stage=$('stage'),ink
 let data={q:'',items:[],badges:[],sound:true},local=true
 try{data=JSON.parse(localStorage.getItem('zhunle1'))||data}catch{local=false}
 function save(){try{localStorage.setItem('zhunle1',JSON.stringify(data))}catch{local=false}}
-q.value=data.q
+q.oninput=()=>{data.draft=q.value;save()}
 let phase='idle',press=0,timer,notice,answer=null,pair=null,ac,lastHit=0
 function current(){return data.items.find(i=>i.q===data.q)}
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(notice);notice=setTimeout(()=>$('toast').hidden=true,2200)}
@@ -132,7 +132,7 @@ function fly(){
  paint()
  if(!done&&elapsed<15){requestAnimationFrame(frame);return}
  if(!done||sim.bodies.some(b=>Math.abs(face(b))<.35)){
- setTimeout(()=>{reset();music();toast('没躺稳，再掷一次！')},440);return
+ let side=done?unlock([12]):[];save();setTimeout(()=>{reset();music();if(side.length)announce(side);else toast('没躺稳，再掷一次！')},440);return
  }
  setTimeout(settle,400)
  }
@@ -142,11 +142,92 @@ const replies=[
  [['准了！','这次我站你。'],['可以！','谁反对，谁来掷。'],['就这么定！','请把这张图交给反方。'],['通过！','本筊投了赞成票。']],
  [['不准！','驳回，但允许撒娇。'],['不行！','我先唱个反调。'],['不太宜！','要不，留给明天的你？'],['驳回！','有异议可以再掷。']],
  [['再议！','我和另一半没谈拢。'],['随缘吧！','你先说，我听听。'],['难说！','两块木头，八百个心眼。'],['先等等！','想想刚才你盼的是哪面？']]]
-const badges={'不信邪':'同一件小事掷了 3 次','手下留情':'一口气连点 12 下','雨露均沾':'同一题掷出三种结果','重要的事':'同一题连续三次结果相同','心里有数':'同一题掷满 10 次，三种结果都见过'}
+const catalog=`不信邪|同一题掷满3次|前两次都不算是吧？|0|↻
+直到满意为止|同一题掷满10次|你只是想让我同意你。|1|十
+天意可违|同一题连遭三次否定后再掷|你多少有点自己的想法。|1|逆
+选择性听天|同一题从否定掷到肯定|天意被你说服了。|1|听
+已读乱回|同一题得到肯定后又掷|你到底想怎样？|0|？
+手下留情|一次连点12下|按钮也是有感情的。|0|手
+大力出奇迹|一次连点30下|感受到你的执念了。|1|力
+电子木鱼|一次连点66下|手是真的酸。|1|鱼
+指纹消失术|一次连点100下|建议换根手指。|2|指
+空中接吻|两片圣杯在空中相撞|它俩好像看对眼了。|0|吻
+贴贴|落地停稳时两片仍相贴|分不开，根本分不开。|1|双
+分道扬镳|落地间距超过约两片木筊的长度|看来意见很大。|1|分
+左右为难|圣杯侧立，无法判定|连木头都纠结了。|1|立
+雨露均沾|同一题集齐三种结果|主打一个谁也不得罪。|1|雨
+深夜发疯|凌晨2点至5点前掷筊|睡一觉再说？|1|月
+早八受害者|早上6点至9点前问上班或上学|身体醒了，灵魂还没。|0|早
+干饭第一名|问过5个不同的吃喝问题|民以食为天。|0|饭
+恋爱脑|问过5个不同的感情问题|要不直接问问对方？|1|心
+赛博失语|连续5次默念投掷|你倒是说句话啊。|0|默
+造物主|制作一对自己的圣杯|今天，天意由你设计。|0|造
+私人恩怨|用自制款连点30下|你俩是不是有什么过节？|1|怒
+万物皆可掷|用过全部5款预设投掷|下一步准备扔什么？|1|万
+天选之子|连续7次得到肯定|今天你说什么都对。|2|天
+老天也烦了|同一题掷满50次|要不你来当老天？|2|烦`.split('\n').map(s=>s.split('|'))
+const colors=['#ebacff','#49edff','#ffe245'],tiers=['普通','稀有','传说']
+const st=data.stats??={skins:0,yes:0,silent:0,dates:{}}
+const has=j=>data.badges.includes(catalog[j][0])
+function unlock(ids,legacy=false){
+ let out=[]
+ ids.forEach(j=>{if(!has(j)){data.badges.push(catalog[j][0]);if(!legacy)st.dates[j]=Date.now();out.push(j)}})
+ return out.sort((a,b)=>catalog[b][3]-catalog[a][3]||b-a)
+}
+function check(i,k,prev,run,dist,near,h){
+ st.skins|=1<<skin
+ st.yes=k===0?st.yes+1:0
+ st.silent=i.q?0:st.silent+1
+ if(prev===1)i.waitYes=true
+ const flipped=k===0&&i.waitYes
+ if(k===0)i.waitYes=false
+ let count=re=>data.items.filter(x=>re.test(x.q)).length
+ let rules=[i.n>=3,i.n>=10,prev===1&&run>=3,flipped,prev===0,press>=12,press>=30,press>=66,press>=100,sim.air,near,dist>5.8,false,i.seen.length===3,h>=2&&h<5,h>=6&&h<9&&/上班|上学|早八|上课|打卡|请假/.test(i.q),count(/吃|喝|饭|餐|奶茶|咖啡|火锅|烧烤|外卖|鸡公煲|沙县|加糖/)>=5,count(/恋爱|喜欢我|约会|表白|复合|分手|男友|女友|对象|前任|暗恋|脱单|相亲|男朋友|女朋友/)>=5,st.silent>=5,false,skin===5&&press>=30,(st.skins&31)===31,st.yes>=7,i.n>=50]
+ return unlock(rules.flatMap((v,j)=>v?[j]:[]))
+}
+function medal(j,owned=true){
+ let cv=document.createElement('canvas');cv.width=cv.height=96
+ let c=cv.getContext('2d'),a=owned?colors[catalog[j][3]]:'#82539c'
+ c.fillStyle=a
+ for(let [x,y,w,h] of [[16,4,64,8],[8,12,80,8],[4,20,88,36],[8,56,80,8],[16,64,64,8],[24,72,48,8],[36,80,24,8],[44,88,8,4]])c.fillRect(x,y,w,h)
+ c.fillStyle='#310a51';c.fillRect(16,16,64,44);c.fillRect(24,60,48,6);c.fillRect(36,66,24,6)
+ for(let x of [4,80]){c.fillStyle=owned?'#fff9de':'#ac83c3';c.fillRect(x,32,12,12)}
+ text(c,owned?catalog[j][4]:'?',48,39,38,a)
+ return cv
+}
+function announce(ids){
+ if(!ids.length)return
+ let j=ids[0],b=catalog[j];let el0=$('toast');(modal.open?modal:main).append(el0);toast('')
+ let el=$('toast');el.replaceChildren(medal(j),document.createTextNode('解锁「'+b[0]+'」'+(ids.length>1?' +'+(ids.length-1):'')+'\n'+b[2]))
+ ;[620,830,1240].forEach((f,n)=>setTimeout(()=>clickSound(f,.14),n*90))
+}
+const old={'重要的事':'同一题连续三次结果相同','心里有数':'同一题掷满10次并集齐三种结果'}
+function gallery(){
+ let list=$('list'),detail=document.createElement('div'),grid=document.createElement('div')
+ detail.className='detail';grid.className='medals'
+ list.append(detail,grid)
+ function select(j){
+ let [name,rule,line,r]=catalog[j]
+ detail.style.borderColor=colors[r]
+ detail.replaceChildren(medal(j),document.createTextNode(name+' · '+tiers[r]+'\n'+rule+'\n'+line+(st.dates[j]?'\n'+new Date(st.dates[j]).toLocaleDateString('zh-CN'):'')))
+ list.scrollTop=0
+ }
+ let order=catalog.map((_,j)=>j).sort((a,b)=>Number(has(b))-Number(has(a))||(st.dates[b]||0)-(st.dates[a]||0))
+ if(has(order[0]))select(order[0]);else detail.textContent='小动作都会被发现哦。'
+ order.forEach(j=>{
+ let b=document.createElement('button'),owned=has(j)
+ b.disabled=!owned;b.style.color=owned?colors[catalog[j][3]]:'#c09bd2'
+ b.append(medal(j,owned),document.createTextNode(owned?catalog[j][0]:'？ ？ ？'));b.onclick=()=>select(j);grid.append(b)
+ })
+ for(let [n,v] of Object.entries(old))if(data.badges.includes(n)){let p=document.createElement('p');p.textContent='初版纪念 · '+n+' ｜ '+v;list.append(p)}
+}
+let hideMedal=document.createElement('input'),tag=document.createElement('label')
+hideMedal.type='checkbox';tag.append(hideMedal,'隐藏徽章');$('hideCount').parentElement.after(tag)
+hideMedal.onchange=()=>card()
 function settle(){
  let nflat=sim.bodies.filter(b=>face(b)<0).length,k=[1,0,2][nflat],i=current()
  if(!i){i={q:data.q,n:0,seen:[],streak:0};data.items.unshift(i)}
- i.date=Date.now();data.items=[i,...data.items.filter(v=>v!==i)];i.n++;i.streak=i.k===k?i.streak+1:1;i.k=k
+ let prev=i.k,run=i.streak; i.date=Date.now();data.items=[i,...data.items.filter(v=>v!==i)];i.n++;i.streak=i.k===k?i.streak+1:1;i.k=k
  if(!i.seen.includes(k))i.seen.push(k)
  let pool=replies[k].filter(r=>r[0]!==i.title),[title,line]=pool[Math.floor(Math.random()*pool.length)]
  i.title=title
@@ -154,11 +235,11 @@ function settle(){
  if(i.n===5)line='我看你挺有主见的嘛。'
  if(i.n===10)line='刚刚，你在期待哪个答案？'
  answer={title,line,k,n:i.n}
- let won=Object.keys(badges).filter((b,j)=>[i.n===3,press>=12,i.seen.length===3,i.streak>=3,i.n>=10&&i.seen.length===3][j]&&!data.badges.includes(b))
- data.badges.push(...won);if(won.length)toast('★ 解锁了「'+won.join('」「')+'」')
-
- save();phase='result';music();$('share').onclick()
- $('earned').textContent=won.length?'★ 解锁「'+won.join('」「')+'」':''
+ let [a,b]=sim.bodies
+ let dist=new T.Vector3().copy(a.translation()).distanceTo(b.translation()),near=false
+ for(let x=0;x<a.numColliders()&&!near;x++)for(let y=0;y<b.numColliders();y++)if(a.collider(x).contactCollider(b.collider(y),.035)){near=true;break}
+ answer.won=check(i,k,prev,run,dist,near,new Date().getHours())
+ save();phase='result';music();$('share').onclick();announce(answer.won)
  clickSound([666,250,418][k],.17)
 }
 go.onclick=start
@@ -170,7 +251,7 @@ function music(){
 document.addEventListener('visibilitychange',()=>{if(beat.currentTime)music()})
 $('sound').onclick=()=>{data.sound=!data.sound;save();music();clickSound();update()}
 function show(where){
- page=where;main.className=where;reset();q.value=data.q
+ page=where;main.className=where;reset();q.value=where==='ask'?(data.draft??data.q):data.q
  $('question').textContent=data.q||'心里默念的那件小事'
  if(where==='ask')suggest()
  if(where!=='cover')music()
@@ -189,12 +270,12 @@ const ideas=['今天适合上班吗？','中午吃鸡公煲行吗？','奶茶要
 function suggest(){
  $('suggestions').replaceChildren()
  for(let i=0;i<3;i++){
- let b=document.createElement('button');b.textContent=ideas[(idx+i)%ideas.length];b.onclick=()=>{q.value=b.textContent;clickSound()};$('suggestions').append(b)
+ let b=document.createElement('button');b.textContent=ideas[(idx+i)%ideas.length];b.onclick=()=>{q.value=b.textContent;q.oninput();clickSound()};$('suggestions').append(b)
  }
 }
 $('mix').onclick=()=>{idx=(idx+3)%ideas.length;suggest()}
-$('accept').onclick=()=>{if(!q.value.trim()){q.focus();return}data.q=q.value.trim();save();show('play')}
-$('silent').onclick=()=>{data.q='';save();show('play')}
+$('accept').onclick=()=>{if(!q.value.trim()){q.focus();return}delete data.draft;data.q=q.value.trim();save();show('play')}
+$('silent').onclick=()=>{delete data.draft;data.q='';save();show('play')}
 function openPanel(t,preview=false){
  if(phase==='charging')reset()
  modal.classList.toggle('result',preview)
@@ -208,8 +289,8 @@ $('historyBtn').onclick=()=>{
  let wrap=document.createElement('div'),b=document.createElement('button'),del=document.createElement('button'),info=document.createElement('small')
  wrap.className='entry';b.textContent=it.q||'心里默念的那件小事'
  info.textContent=(it.date?new Date(it.date).toLocaleDateString('zh-CN')+'  ·  ':'')+'掷了 '+it.n+' 次  ·  '+['圣筊','阴筊','笑筊'][it.k];b.append(info)
- b.onclick=()=>{modal.close();data.q=it.q;save();restore();show('play')}
- del.textContent='删除';del.style.flexShrink=0;del.onclick=()=>{if(confirm('删除这件小事的记录？')){data.items=data.items.filter(v=>v!==it);if(data.q===it.q)data.q='';save();wrap.remove();if(page==='play')show('ask');q.value=data.q}}
+ b.onclick=()=>{modal.close();delete data.draft;data.q=it.q;save();restore();show('play')}
+ del.textContent='删除';del.style.flexShrink=0;del.onclick=()=>{if(confirm('删除这件小事的记录？')){data.items=data.items.filter(v=>v!==it);if(data.q===it.q)data.q='';if(data.draft===it.q)delete data.draft;save();wrap.remove();if(page==='play')show('ask');q.value=data.q}}
  wrap.append(b,del);$('list').append(wrap)
  }
 }
@@ -239,14 +320,12 @@ $('zoom').oninput=cropPhoto
 $('apply').onclick=async()=>{
  let img=new Image;img.src=crop.toDataURL('image/jpeg',.88);await img.decode();photo=img;editing=null
  try{localStorage.setItem('zhunlePic',img.src)}catch{toast('空间不足，照片仅本次可用')}
- choose(5);show('cover')
+ let made=unlock([19]);choose(5);show('cover');announce(made)
 }
 $('remove').onclick=()=>{if(confirm('删除本机上的自制款？')){photo=editing=null;try{localStorage.removeItem('zhunlePic')}catch{}cx.clearRect(0,0,640,640);choose(0);show('cover')}}
 $('award').onclick=()=>{
- openPanel('隐藏成就 '+data.badges.length+' / 5')
- for(let [b,d] of Object.entries(badges)){
- let p=document.createElement('p');p.textContent=data.badges.includes(b)?'★ '+b+' · '+d:'☆ 尚未解锁';$('list').append(p)
- }
+ openPanel('隐藏成就 '+catalog.filter((_,j)=>has(j)).length+' / '+catalog.length)
+ gallery()
 }
 const offline=location.protocol==='file:'
 $('link').onclick=async()=>{
@@ -281,9 +360,15 @@ function card(){
  c.save();c.beginPath();c.rect(0,548,900,482);c.clip();c.drawImage(stage,450-(x1+x2)*f/2,765-(y1+y2)*f/2,w*f,h*f);c.restore()
  text(c,($('hideCount').checked?'':'第 '+answer.n+' 次投掷   ·   ')+'连点 '+press+' 下',450,1043,36)
  text(c,'准了！',450,1113,40,'#510b80')
+ if(answer.won.length&&!hideMedal.checked){
+ let j=answer.won[0];c.save();c.translate(664,1101);c.rotate(-.07);c.fillStyle='#310a51';c.fillRect(-119,-41,275,82);c.drawImage(medal(j),-113,-35,70,70);text(c,catalog[j][0],51,0,30,colors[catalog[j][3]],0,183);c.restore()
+ }
  $('pic').src=cv.toDataURL()
 }
-$('share').onclick=()=>{openPanel('晒给朋友看',true);$('hideCount').checked=false;card()}
+$('share').onclick=()=>{openPanel('晒给朋友看',true);tag.hidden=!answer.won.length;hideMedal.checked=false
+ $('earned').replaceChildren()
+ answer.won.forEach(j=>{let btn=document.createElement('button');btn.textContent='★ '+catalog[j][0];btn.onclick=()=>{answer.won=[j,...answer.won.filter(x=>x!==j)];hideMedal.checked=false;card()};$('earned').append(btn)})
+ $('hideCount').checked=false;card()}
 $('hideCount').onchange=card
 $('save').onclick=()=>{let a=document.createElement('a');a.href=$('pic').src;a.download='准了.png';a.click()}
 $('send').onclick=async()=>{try{let file=new File([await (await fetch($('pic').src)).blob()],'准了.png',{type:'image/png'});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file]});else $('save').click()}catch(e){if(e.name!=='AbortError')$('save').click()}}
@@ -292,10 +377,11 @@ $('send').onclick=async()=>{try{let file=new File([await (await fetch($('pic').s
 let dest='play'
 $('another').onclick=()=>{dest='ask';modal.close()}
 $('again').onclick=()=>modal.close()
-modal.onclose=()=>{if(phase==='result'){show(dest);dest='play'}}
+modal.onclose=()=>{main.append($("toast"));$("toast").hidden=true;if(phase==='result'){show(dest);dest='play'}}
 window.addEventListener('resize',fit)
 await ready
 try{let src=localStorage.getItem('zhunlePic');if(src){let im=new Image;im.src=src;await im.decode();photo=im;cx.drawImage(im,0,0);map.needsUpdate=true}}catch{}
+unlock([...(photo?[19]:[]),...data.items.flatMap(i=>[...(i.n>=3?[0]:[]),...(i.n>=10?[1]:[]),...(i.n>=50?[23]:[]),...(i.seen?.length===3?[13]:[])])],true);save()
 if(skin===5&&!photo)skin=0
 model(skin);readyNow=true;fit();reset();$('enter').disabled=false;$('enter').textContent='问个小事'
 let lastPaint=0
