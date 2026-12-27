@@ -87,3 +87,12 @@ dialog.result:before{inset:0;opacity:.5}
 #earned:not(:empty)+img{height:50svh}
 #preview label{font-size:clamp(11px,3.35vw,14px)}
 @media(max-width:365px){#another{font-size:12px;padding:6px}}
+#feedback{position:absolute;bottom:0;height:4.5cqh;font-size:clamp(12px,1.7cqh,15px);color:#ebc4ff;padding:0 12px}
+#survey{max-height:92svh;overflow:auto}
+#survey h2,#survey output{color:var(--yellow)}
+#survey form{display:grid;gap:10px;margin-bottom:15px}
+#survey :is(textarea,select,input:not([type=checkbox])){width:100%;border:none;border-radius:10px;padding:11px;background:#f2dbff;color:#280538;font:600 16px system-ui}
+#survey textarea{height:15svh}
+#survey small{display:block;color:#e3c0fa;line-height:1.55;font-weight:500}
+#survey .primary{font-size:21px;margin:6px auto}
+#survey label{display:block;margin-bottom:6px}

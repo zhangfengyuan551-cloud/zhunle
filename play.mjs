@@ -1,3 +1,4 @@
+let track=()=>{};import('./feedback.mjs').then(m=>track=m.track).catch(()=>{})
 
 const $=id=>document.getElementById(id),q=$('q'),go=$('go'),stage=$('stage'),ink='#191521',cream='#fffbea',yellow='#fff042',modal=$('modal')
 let data={q:'',items:[],badges:[],sound:true},local=true
@@ -172,6 +173,7 @@ const has=j=>data.badges.includes(catalog[j][0])
 function unlock(ids,legacy=false){
  let out=[]
  ids.forEach(j=>{if(!has(j)){data.badges.push(catalog[j][0]);if(!legacy)st.dates[j]=Date.now();out.push(j)}})
+ if(!legacy)for(let badge of out)track("badge",{badge})
  return out.sort((a,b)=>catalog[b][3]-catalog[a][3]||b-a)
 }
 function check(i,k,prev,run,dist,near,h){
@@ -235,6 +237,8 @@ function settle(){
  if(i.n===5)line='我看你挺有主见的嘛。'
  if(i.n===10)line='刚刚，你在期待哪个答案？'
  answer={title,line,k,n:i.n}
+ answer.metrics={skin,taps:press,outcome:k,repeats:i.n,copy:({3:12,5:13,10:14})[i.n]??(4*k+replies[k].findIndex(r=>r[0]===title))}
+ track('throw',answer.metrics)
  let [a,b]=sim.bodies
  let dist=new T.Vector3().copy(a.translation()).distanceTo(b.translation()),near=false
  for(let x=0;x<a.numColliders()&&!near;x++)for(let y=0;y<b.numColliders();y++)if(a.collider(x).contactCollider(b.collider(y),.035)){near=true;break}
@@ -387,3 +391,5 @@ model(skin);readyNow=true;fit();reset();$('enter').disabled=false;$('enter').tex
 let lastPaint=0
 function idle(now){if(page==='cover'&&!modal.open&&now-lastPaint>32){paint();lastPaint=now}requestAnimationFrame(idle)}
 requestAnimationFrame(idle)
+
+for(let [el,kind] of [['send','share'],['link','invite'],['save','save']])$(el).addEventListener('click',e=>{if(e.isTrusted)track(kind,answer?.metrics)})
