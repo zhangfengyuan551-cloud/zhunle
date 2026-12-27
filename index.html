@@ -1,4 +1,5 @@
-<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#200336"><link rel="modulepreload" href="./three.mjs" fetchpriority="high"><title>准了！大事看自己，小事听天意。</title>
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#200336">
+<title>准了！大事看自己，小事听天意。</title>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--yellow:#fff311;--ink:#25033d;--cyan:#25eefa;--lilac:#e398ff}
 body{background:#0f011b;color:var(--yellow);margin:0;font:800 17px system-ui,"PingFang SC",sans-serif}
@@ -188,6 +189,13 @@ dialog.result{padding-bottom:3px}
 .trophy img{display:block;height:min(23svh,42vw,166px);margin:auto}
 #reward button{flex:1;border:2px solid #25033d;color:#25033d;font-size:16px}
 #reward button:last-child{background:#25033d;color:#fff31a}
+#wechatTip{color:#4bfaff;line-height:1.6;margin-top:10px}
+#wechatTip:after{content:'↗';position:fixed;right:6vw;top:4svh;color:#fff31a;font-size:11svh;line-height:1;animation:pointUp .75s ease-in-out infinite alternate;pointer-events:none}
+@keyframes pointUp{to{translate:6px -9px}}
+#inviteBox{overflow:visible}
+#inviteBox textarea{height:clamp(92px,22svh,146px)}
+#preview #sharePic{color:#44f5ff}
+@media(max-height:580px){#wechatTip:after{position:absolute;top:5px;right:12px;font-size:30px}#inviteBox{overflow:auto;padding:12px}}
 </style>
 <div id=boot><strong>准了！</strong><svg viewBox="0 0 250 177" aria-hidden="true"><use href="#block"/><use href="#block" transform="translate(250 32) scale(-1 1)"/></svg><div id=bootStatus role=status>正在准备木筊…</div><div id=loadBits>… 木筊　… 音乐</div><div><button hidden id=reloadBoot>重新加载</button><button id=retryAudio hidden>重试音乐</button><button id=quietBoot hidden>静音进入</button></div><div id=tip>理性娱乐，拒绝封建迷信。</div></div><main class=cover inert><canvas id=stage></canvas>
 <svg id="standin" viewBox="0 0 250 177" aria-hidden="true"><defs><g id="block"><path fill="currentColor" d="M117 4 65 7 24 27 4 63 6 95 21 120 53 142 54 95 70 53Z"/><path fill="#fff" opacity=".27" d="M117 4 65 7 24 27 4 63 53 29Z"/><path opacity=".27" d="M117 4 66 39 40 83 42 123 53 142 54 95 70 53Z"/><path opacity=".12" d="M4 63 40 83 53 142 21 120 6 95Z"/></g></defs><use href="#block"/><use href="#block" transform="translate(250 32) scale(-1 1)"/></svg><button hidden id=loadRetry>重新加载</button><header>
@@ -220,9 +228,9 @@ dialog.result{padding-bottom:3px}
 <img id=pic alt="裁决海报">
 <div class=normal><button id=again class=primary>再掷一次</button><div class=row><button id=another>换个问题</button><button id=send>晒结果 ↗</button></div><button id=resultAuthor>联系作者</button></div>
 <div class=options><div id=earned></div><div class=row><label><input id=hideCount type=checkbox>隐藏投掷次数</label></div>
-<p>长按海报保存或转发给朋友</p><div class=row><button id=backPic>返回</button><button id=save>保存图片</button><button id=link>邀朋友玩</button></div></div><button hidden id=share></button>
+<p id=picHint>长按海报保存或转发给朋友</p><div class=row><button id=backPic>返回</button><button id=sharePic hidden>分享图片</button><button id=save>保存图片</button><button id=link>邀朋友玩</button></div></div><button hidden id=share></button>
 </section></dialog>
-<dialog id=reward aria-label="获得新造型"></dialog><dialog id=contactBox><div class=row><h2>联系作者</h2><button id=contactBack>返回</button></div><img id=authorQR alt="作者微信二维码" width=670 height=670><p>微信长按识别，或扫码加我</p><a href="mailto:funy_zhang@yeah.net">funy_zhang@yeah.net</a></dialog><dialog id=inviteBox><h2>邀朋友玩</h2><p>发给朋友，让他们问自己的小事。<br>你的问题和结果不会一起发出去。</p><textarea rows=6 id=inviteUrl aria-label="邀请文案和链接" readonly></textarea><p id=copyNote role=status></p><div class=row><button id=inviteBack>返回海报</button><button id=copyUrl>复制邀请</button></div></dialog><audio id=beat preload=auto loop playsinline></audio>
+<dialog id=reward aria-label="获得新造型"></dialog><dialog id=contactBox><div class=row><h2>联系作者</h2><button id=contactBack>返回</button></div><img id=authorQR alt="作者微信二维码" width=670 height=670><p>微信长按识别，或扫码加我</p><a href="mailto:funy_zhang@yeah.net">funy_zhang@yeah.net</a></dialog><dialog id=inviteBox><h2>邀朋友玩</h2><div id=wechatTip hidden>点右上角「···」 → 发送给朋友<br><small>想带上这句文案？点下方「复制邀请」</small></div><p>发给朋友，让他们问自己的小事。<br>你的问题和结果不会一起发出去。</p><textarea rows=6 id=inviteUrl aria-label="邀请文案和链接" readonly></textarea><p id=copyNote role=status></p><div class=row><button id=inviteBack>返回海报</button><button id=copyUrl>复制邀请</button></div></dialog><audio id=beat preload=auto loop playsinline></audio>
 <script>
 (()=>{
 let track=()=>{};import('./feedback.mjs').then(m=>track=m.track).catch(()=>{})
@@ -250,8 +258,453 @@ function text(c,t,x,y,size,color=ink,edge=0,max=765){
  c.fillStyle=color;c.fillText(t,x,y,max)
 }
 const main=document.querySelector('main'),power=$('power')
-let T,Quaternion,Euler,Vector3,view,scene,cam,map,mesh,geo,shape,shade
-let rendered=false,queued=false,failed=false
+/* The MIT License
+Copyright © 2010-2023 three.js authors
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+ */
+class Quaternion {
+	constructor( x = 0, y = 0, z = 0, w = 1 ) {
+		this.isQuaternion = true;
+		this._x = x;
+		this._y = y;
+		this._z = z;
+		this._w = w;
+	}
+	get x() {
+		return this._x;
+	}
+	set x( value ) {
+		this._x = value;
+		this._onChangeCallback();
+	}
+	get y() {
+		return this._y;
+	}
+	set y( value ) {
+		this._y = value;
+		this._onChangeCallback();
+	}
+	get z() {
+		return this._z;
+	}
+	set z( value ) {
+		this._z = value;
+		this._onChangeCallback();
+	}
+	get w() {
+		return this._w;
+	}
+	set w( value ) {
+		this._w = value;
+		this._onChangeCallback();
+	}
+	set( x, y, z, w ) {
+		this._x = x;
+		this._y = y;
+		this._z = z;
+		this._w = w;
+		this._onChangeCallback();
+		return this;
+	}
+	clone() {
+		return new this.constructor( this._x, this._y, this._z, this._w );
+	}
+	copy( quaternion ) {
+		this._x = quaternion.x;
+		this._y = quaternion.y;
+		this._z = quaternion.z;
+		this._w = quaternion.w;
+		this._onChangeCallback();
+		return this;
+	}
+	setFromEuler( euler, update = true ) {
+		const x = euler._x, y = euler._y, z = euler._z, order = euler._order;
+		// http://www.mathworks.com/matlabcentral/fileexchange/
+		// 	20696-function-to-convert-between-dcm-euler-angles-quaternions-and-euler-vectors/
+		//	content/SpinCalc.m
+		const cos = Math.cos;
+		const sin = Math.sin;
+		const c1 = cos( x / 2 );
+		const c2 = cos( y / 2 );
+		const c3 = cos( z / 2 );
+		const s1 = sin( x / 2 );
+		const s2 = sin( y / 2 );
+		const s3 = sin( z / 2 );
+		switch ( order ) {
+			case 'XYZ':
+				this._x = s1 * c2 * c3 + c1 * s2 * s3;
+				this._y = c1 * s2 * c3 - s1 * c2 * s3;
+				this._z = c1 * c2 * s3 + s1 * s2 * c3;
+				this._w = c1 * c2 * c3 - s1 * s2 * s3;
+				break;
+			case 'YXZ':
+				this._x = s1 * c2 * c3 + c1 * s2 * s3;
+				this._y = c1 * s2 * c3 - s1 * c2 * s3;
+				this._z = c1 * c2 * s3 - s1 * s2 * c3;
+				this._w = c1 * c2 * c3 + s1 * s2 * s3;
+				break;
+			case 'ZXY':
+				this._x = s1 * c2 * c3 - c1 * s2 * s3;
+				this._y = c1 * s2 * c3 + s1 * c2 * s3;
+				this._z = c1 * c2 * s3 + s1 * s2 * c3;
+				this._w = c1 * c2 * c3 - s1 * s2 * s3;
+				break;
+			case 'ZYX':
+				this._x = s1 * c2 * c3 - c1 * s2 * s3;
+				this._y = c1 * s2 * c3 + s1 * c2 * s3;
+				this._z = c1 * c2 * s3 - s1 * s2 * c3;
+				this._w = c1 * c2 * c3 + s1 * s2 * s3;
+				break;
+			case 'YZX':
+				this._x = s1 * c2 * c3 + c1 * s2 * s3;
+				this._y = c1 * s2 * c3 + s1 * c2 * s3;
+				this._z = c1 * c2 * s3 - s1 * s2 * c3;
+				this._w = c1 * c2 * c3 - s1 * s2 * s3;
+				break;
+			case 'XZY':
+				this._x = s1 * c2 * c3 - c1 * s2 * s3;
+				this._y = c1 * s2 * c3 - s1 * c2 * s3;
+				this._z = c1 * c2 * s3 + s1 * s2 * c3;
+				this._w = c1 * c2 * c3 + s1 * s2 * s3;
+				break;
+			default:
+				console.warn( 'THREE.Quaternion: .setFromEuler() encountered an unknown order: ' + order );
+		}
+		if ( update === true ) this._onChangeCallback();
+		return this;
+	}
+	setFromAxisAngle( axis, angle ) {
+		// http://www.euclideanspace.com/maths/geometry/rotations/conversions/angleToQuaternion/index.htm
+		// assumes axis is normalized
+		const halfAngle = angle / 2, s = Math.sin( halfAngle );
+		this._x = axis.x * s;
+		this._y = axis.y * s;
+		this._z = axis.z * s;
+		this._w = Math.cos( halfAngle );
+		this._onChangeCallback();
+		return this;
+	}
+	lengthSq() {
+		return this._x * this._x + this._y * this._y + this._z * this._z + this._w * this._w;
+	}
+	length() {
+		return Math.sqrt( this._x * this._x + this._y * this._y + this._z * this._z + this._w * this._w );
+	}
+	normalize() {
+		let l = this.length();
+		if ( l === 0 ) {
+			this._x = 0;
+			this._y = 0;
+			this._z = 0;
+			this._w = 1;
+		} else {
+			l = 1 / l;
+			this._x = this._x * l;
+			this._y = this._y * l;
+			this._z = this._z * l;
+			this._w = this._w * l;
+		}
+		this._onChangeCallback();
+		return this;
+	}
+	premultiply( q ) {
+		return this.multiplyQuaternions( q, this );
+	}
+	multiplyQuaternions( a, b ) {
+		// from http://www.euclideanspace.com/maths/algebra/realNormedAlgebra/quaternions/code/index.htm
+		const qax = a._x, qay = a._y, qaz = a._z, qaw = a._w;
+		const qbx = b._x, qby = b._y, qbz = b._z, qbw = b._w;
+		this._x = qax * qbw + qaw * qbx + qay * qbz - qaz * qby;
+		this._y = qay * qbw + qaw * qby + qaz * qbx - qax * qbz;
+		this._z = qaz * qbw + qaw * qbz + qax * qby - qay * qbx;
+		this._w = qaw * qbw - qax * qbx - qay * qby - qaz * qbz;
+		this._onChangeCallback();
+		return this;
+	}
+	slerp( qb, t ) {
+		if ( t === 0 ) return this;
+		if ( t === 1 ) return this.copy( qb );
+		const x = this._x, y = this._y, z = this._z, w = this._w;
+		// http://www.euclideanspace.com/maths/algebra/realNormedAlgebra/quaternions/slerp/
+		let cosHalfTheta = w * qb._w + x * qb._x + y * qb._y + z * qb._z;
+		if ( cosHalfTheta < 0 ) {
+			this._w = - qb._w;
+			this._x = - qb._x;
+			this._y = - qb._y;
+			this._z = - qb._z;
+			cosHalfTheta = - cosHalfTheta;
+		} else {
+			this.copy( qb );
+		}
+		if ( cosHalfTheta >= 1.0 ) {
+			this._w = w;
+			this._x = x;
+			this._y = y;
+			this._z = z;
+			return this;
+		}
+		const sqrSinHalfTheta = 1.0 - cosHalfTheta * cosHalfTheta;
+		if ( sqrSinHalfTheta <= Number.EPSILON ) {
+			const s = 1 - t;
+			this._w = s * w + t * this._w;
+			this._x = s * x + t * this._x;
+			this._y = s * y + t * this._y;
+			this._z = s * z + t * this._z;
+			this.normalize(); // normalize calls _onChangeCallback()
+			return this;
+		}
+		const sinHalfTheta = Math.sqrt( sqrSinHalfTheta );
+		const halfTheta = Math.atan2( sinHalfTheta, cosHalfTheta );
+		const ratioA = Math.sin( ( 1 - t ) * halfTheta ) / sinHalfTheta,
+			ratioB = Math.sin( t * halfTheta ) / sinHalfTheta;
+		this._w = ( w * ratioA + this._w * ratioB );
+		this._x = ( x * ratioA + this._x * ratioB );
+		this._y = ( y * ratioA + this._y * ratioB );
+		this._z = ( z * ratioA + this._z * ratioB );
+		this._onChangeCallback();
+		return this;
+	}
+	_onChangeCallback() {}
+	*[ Symbol.iterator ]() {
+		yield this._x;
+		yield this._y;
+		yield this._z;
+		yield this._w;
+	}
+}
+class Vector3 {
+	constructor( x = 0, y = 0, z = 0 ) {
+		Vector3.prototype.isVector3 = true;
+		this.x = x;
+		this.y = y;
+		this.z = z;
+	}
+	set( x, y, z ) {
+		if ( z === undefined ) z = this.z; // sprite.scale.set(x,y)
+		this.x = x;
+		this.y = y;
+		this.z = z;
+		return this;
+	}
+	clone() {
+		return new this.constructor( this.x, this.y, this.z );
+	}
+	copy( v ) {
+		this.x = v.x;
+		this.y = v.y;
+		this.z = v.z;
+		return this;
+	}
+	add( v ) {
+		this.x += v.x;
+		this.y += v.y;
+		this.z += v.z;
+		return this;
+	}
+	addScaledVector( v, s ) {
+		this.x += v.x * s;
+		this.y += v.y * s;
+		this.z += v.z * s;
+		return this;
+	}
+	sub( v ) {
+		this.x -= v.x;
+		this.y -= v.y;
+		this.z -= v.z;
+		return this;
+	}
+	multiplyScalar( scalar ) {
+		this.x *= scalar;
+		this.y *= scalar;
+		this.z *= scalar;
+		return this;
+	}
+	applyQuaternion( q ) {
+		// quaternion q is assumed to have unit length
+		const vx = this.x, vy = this.y, vz = this.z;
+		const qx = q.x, qy = q.y, qz = q.z, qw = q.w;
+		// t = 2 * cross( q.xyz, v );
+		const tx = 2 * ( qy * vz - qz * vy );
+		const ty = 2 * ( qz * vx - qx * vz );
+		const tz = 2 * ( qx * vy - qy * vx );
+		// v + q.w * t + cross( q.xyz, t );
+		this.x = vx + qw * tx + qy * tz - qz * ty;
+		this.y = vy + qw * ty + qz * tx - qx * tz;
+		this.z = vz + qw * tz + qx * ty - qy * tx;
+		return this;
+	}
+	divideScalar( scalar ) {
+		return this.multiplyScalar( 1 / scalar );
+	}
+	clampLength( min, max ) {
+		const length = this.length();
+		return this.divideScalar( length || 1 ).multiplyScalar( Math.max( min, Math.min( max, length ) ) );
+	}
+	dot( v ) {
+		return this.x * v.x + this.y * v.y + this.z * v.z;
+	}
+	lengthSq() {
+		return this.x * this.x + this.y * this.y + this.z * this.z;
+	}
+	length() {
+		return Math.sqrt( this.x * this.x + this.y * this.y + this.z * this.z );
+	}
+	normalize() {
+		return this.divideScalar( this.length() || 1 );
+	}
+	lerp( v, alpha ) {
+		this.x += ( v.x - this.x ) * alpha;
+		this.y += ( v.y - this.y ) * alpha;
+		this.z += ( v.z - this.z ) * alpha;
+		return this;
+	}
+	cross( v ) {
+		return this.crossVectors( this, v );
+	}
+	crossVectors( a, b ) {
+		const ax = a.x, ay = a.y, az = a.z;
+		const bx = b.x, by = b.y, bz = b.z;
+		this.x = ay * bz - az * by;
+		this.y = az * bx - ax * bz;
+		this.z = ax * by - ay * bx;
+		return this;
+	}
+	distanceTo( v ) {
+		return Math.sqrt( this.distanceToSquared( v ) );
+	}
+	distanceToSquared( v ) {
+		const dx = this.x - v.x, dy = this.y - v.y, dz = this.z - v.z;
+		return dx * dx + dy * dy + dz * dz;
+	}
+	fromArray( array, offset = 0 ) {
+		this.x = array[ offset ];
+		this.y = array[ offset + 1 ];
+		this.z = array[ offset + 2 ];
+		return this;
+	}
+	toArray( array = [], offset = 0 ) {
+		array[ offset ] = this.x;
+		array[ offset + 1 ] = this.y;
+		array[ offset + 2 ] = this.z;
+		return array;
+	}
+}
+class Euler{constructor(_x,_y,_z,_order='XYZ'){Object.assign(this,{_x,_y,_z,_order})}}
+class Color{constructor(c){this.r=(c>>16&255)/255;this.g=(c>>8&255)/255;this.b=(c&255)/255}}
+let mesh,rendered=false,queued=false,failed=false,aspect,origins,sim,elapsed=0,readyNow=false
+const map={needsUpdate:true},cam={zoom:1},V=Vector3
+function frameModel(){return {position:new V(),quaternion:new Quaternion()}}
+function projector(target,eye,w,h){
+ const f=eye.sub(target).normalize(),r=new V().crossVectors(new V(0,1,0),f).normalize()
+ return {target,f,r:r.multiplyScalar(2/w),u:new V().crossVectors(f,r).normalize().multiplyScalar(2/h)}
+}
+function project(v,m){
+ let p=v.applyQuaternion(m.quaternion).add(m.position).sub(cam.target)
+ return {x:p.dot(cam.r),y:p.dot(cam.u)}
+}
+let gl,prog,tex,loc={},attrib={},shadow
+function setup(){
+ gl=stage.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true})
+ if(!gl)throw Error('webgl')
+ prog=gl.createProgram()
+ function shader(type,src){
+  let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s)
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+  gl.attachShader(prog,s);gl.deleteShader(s)
+ }
+ shader(gl.VERTEX_SHADER,`
+ attribute vec3 point,normal,color;
+ attribute vec2 uv;
+ uniform vec4 rot;
+ uniform vec3 shift,right,up;uniform mediump vec3 eye;
+ varying mediump vec3 n,c;
+ varying mediump vec2 st;
+ vec3 rotate(vec3 v){return v+2.*cross(rot.xyz,cross(rot.xyz,v)+rot.w*v);}
+ void main(){
+  vec3 p=rotate(point)+shift;
+  gl_Position=vec4(dot(p,right),dot(p,up),-dot(p,eye)*.04,1.);
+  n=rotate(normal);c=color;st=uv;
+ }`)
+ shader(gl.FRAGMENT_SHADER,`
+ precision mediump float;
+ varying mediump vec3 n,c;
+ varying mediump vec2 st;
+ uniform sampler2D photo;
+ uniform vec3 eye;
+ uniform float shade,gloss;
+ void main(){
+  if(shade>0.){gl_FragColor=vec4(.055,.005,.09,1.)*shade;return;}
+  vec3 N=normalize(n);if(dot(N,eye)<0.)N=-N;
+  vec3 L=normalize(vec3(-4.,8.,4.));
+  float diffuse=max(dot(N,L),0.);
+  vec3 fill=vec3(.36,.31,.43)+vec3(.8,.76,.71)*diffuse
+     +vec3(.34,.21,.16)*max(dot(N,normalize(vec3(4.,4.,-5.))),0.)
+     +vec3(.09,.2,.28)*max(dot(N,normalize(vec3(4.,1.,2.))),0.);
+  vec3 base=st.x<0.?c:texture2D(photo,vec2(st.x,1.-st.y)).rgb;
+  float spec=pow(max(dot(normalize(L+eye),N),0.),22.)*gloss;
+  gl_FragColor=vec4(base*sqrt(fill)+spec+vec3(.07,.018,.09)*pow(1.-abs(dot(N,eye)),3.),1.);
+ }`)
+ gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog))
+ gl.useProgram(prog)
+ for(let n of ['shift','right','up','eye','rot','shade','gloss'])loc[n]=gl.getUniformLocation(prog,n)
+ for(let n of ['point','normal','color','uv']){attrib[n]=gl.getAttribLocation(prog,n);gl.enableVertexAttribArray(attrib[n])}
+ tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex)
+ for(let a of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,a,gl.CLAMP_TO_EDGE)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]))
+ gl.enable(gl.DEPTH_TEST);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+ let pts=[],edge=j=>[1.3*Math.cos(j*Math.PI/16),0,.65*Math.sin(j*Math.PI/16)]
+ for(let j=0;j<32;j++)pts.push(0,0,0,...edge(j),...edge(j+1))
+ shadow=frameModel();upload(shadow,pts,[],[],0)
+}
+function upload(m,pts,rgb,uv,type){
+ const vertices=[]
+ for(let i=0;i<pts.length;i+=9){
+  const a=new V().fromArray(pts,i),n=new V().fromArray(pts,i+3).sub(a).cross(new V().fromArray(pts,i+6).sub(a)).normalize()
+  for(let j=i;j<i+9;j+=3){
+   const k=j/3*2
+   vertices.push(pts[j],pts[j+1],pts[j+2],n.x,n.y,n.z,rgb[j]||0,rgb[j+1]||0,rgb[j+2]||0,uv[k]??-1,uv[k+1]??-1)
+  }
+ }
+ m.buffer??=gl.createBuffer();m.count=pts.length/3;m.type=type
+ gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW)
+}
+function render(objects,c,w=stage.width,h=stage.height,land=false){
+ gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ if(!objects.length)return
+ if(map.needsUpdate&&objects[0].type===5){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,crop);map.needsUpdate=false}
+ function vec(name,v){gl.uniform3f(loc[name],v.x,v.y,v.z)}
+ vec('eye',c.f);vec('right',c.r);vec('up',c.u)
+ function draw(m,alpha){
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer)
+  for(let [a,offset] of [['point',0],['normal',12],['color',24],['uv',36]])gl.vertexAttribPointer(attrib[a],a==='uv'?2:3,gl.FLOAT,false,44,offset)
+  let q=m.quaternion
+  gl.uniform4f(loc.rot,q.x,q.y,q.z,q.w);vec('shift',m.position.clone().sub(c.target))
+  gl.uniform1f(loc.shade,alpha);gl.uniform1f(loc.gloss,[3,6,8,15].includes(m.type)?.36:.10)
+  gl.drawArrays(gl.TRIANGLES,0,m.count)
+ }
+ if(land){
+  gl.enable(gl.BLEND);gl.depthMask(false)
+  for(let m of objects){shadow.position.set(m.position.x,.003,m.position.z);draw(shadow,.48/(1+Math.max(0,m.position.y)*.64))}
+  gl.depthMask(true);gl.disable(gl.BLEND)
+ }
+ for(let m of objects)draw(m,0)
+}
+
 const dt=1/120
 function point(i,j){
  const u=(i-5)/5,r=(1-u*u)**.62,t=j*Math.PI/6
@@ -345,7 +798,7 @@ function simulate(initial,collide=true,hit=()=>{}){
 }
 function lens(cam,t,zoom,aspect){
  const width=cameraHeight(t,zoom)*Math.max(1,14*aspect/8.53)
- cam.left=-width/2;cam.right=width/2;cam.top=width/(2*aspect);cam.bottom=-cam.top;cam.updateProjectionMatrix()
+ cam.top=width/(2*aspect);cam.width=width
 }
 const names=['朱红木筊','明黄木筊','小辣椒','美甲片','酸黄瓜','我的圣杯','天敌筊','大香筊','富贵逼人筊','露出鸡筊','睡个好筊','瞎筊','打工牛马筊','绝筊','躺平筊','功德筊']
 let page='cover',skin=data.skin||0,photo=null,editing=null,idx=0,dx=0,dy=0
@@ -356,7 +809,7 @@ function sculpt(type,side){
  const pts=[],rgb=[],pi=Math.PI
  const back=[0xea337e,0xf29a17,0x479be9,0xb53a14,0xdba261,0xff805e,0xba6016,0xb51b4b,0x557698,0xd88a11][type-6]
  function tri(a,b,c,col){
- const paint=new T.Color(Math.max(a[1],b[1],c[1])<.001?back:col)
+ const paint=new Color(Math.max(a[1],b[1],c[1])<.001?back:col)
  for(let v of [a,b,c]){pts.push(...v);rgb.push(paint.r,paint.g,paint.b)}
  }
  function bands(rows,color){
@@ -375,8 +828,8 @@ function sculpt(type,side){
  bands(rows,(i,j)=>i===1&&y<b?back:color)
  }
  function rod(a,b,r,s,color,n=7){
- let p=new T.Vector3(...a),q=new T.Vector3(...b),v=q.clone().sub(p).normalize()
- let u=v.clone().cross(new T.Vector3(0,Math.abs(v.y)>.95?0:1,Math.abs(v.y)>.95?1:0)).normalize(),w=v.clone().cross(u)
+ let p=new Vector3(...a),q=new Vector3(...b),v=q.clone().sub(p).normalize()
+ let u=v.clone().cross(new Vector3(0,Math.abs(v.y)>.95?0:1,Math.abs(v.y)>.95?1:0)).normalize(),w=v.clone().cross(u)
  const ring=(o,r)=>Array.from({length:n},(_,j)=>{let t=2*pi*j/n,z=o.clone().addScaledVector(u,r*Math.cos(t)).addScaledVector(w,r*Math.sin(t));z.y=Math.max(0,z.y);return z.toArray()})
  bands([ring(p,0),ring(p,r),ring(q,s),ring(q,0)],color)
  }
@@ -469,16 +922,8 @@ function model(type){
  if(type>=6){
   pos=[]
   for(const [j,m] of mesh.entries()){
-   m.traverse(o=>{if(o.isMesh){if(o.geometry!==geo)o.geometry.dispose();for(let mat of [o.material].flat())mat.dispose()}})
-   m.clear()
    let {pts,rgb}=sculpt(type,j?1:-1)
-   pos.push(...pts)
-   const g=new T.BufferGeometry()
-   g.setAttribute('position',new T.Float32BufferAttribute(pts,3))
-   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
-   g.computeVertexNormals()
-   const mat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:[6,8,15].includes(type)?.19:.57,metalness:type===15?.36:.03,transparent:type===6,opacity:type===6?.88:1})
-   m.add(new T.Mesh(g,mat))
+   pos.push(...pts);upload(m,pts,rgb,[],type)
   }
   return
  }
@@ -497,53 +942,50 @@ function model(type){
  pos=[];let colors=[0xcb1222,0xffb200,0xff1c08,0xff3e9a,0x609b19,0xffffff]
  for(let v of front.concat(flat)){
  let back=pos.length>=front.length*3
- let col=new T.Color(back?[0xff523e,0xffe44d,0xff6537,0xffacda,0xcada79,0xff3626][type]:colors[type])
+ let col=new Color(back?[0xff523e,0xffe44d,0xff6537,0xffacda,0xcada79,0xff3626][type]:colors[type])
  pos.push(...v.p);rgb.push(col.r,col.g,col.b);uv.push(...v.uv)
  }
- geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals();geo.computeBoundingSphere()
- geo.clearGroups();geo.addGroup(0,front.length,0);geo.addGroup(front.length,flat.length,1)
- for(let [i,m] of mesh.entries()){
- m.traverse(child=>{if(child.isMesh){if(child.geometry!==geo)child.geometry.dispose();for(let mat of [child.material].flat())mat.dispose()}})
- m.clear()
- const mats=[0,1].map(j=>new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,flatShading:true,map:isPic&&!j?map:null,roughness:type===3?.21:.68}))
- m.add(new T.Mesh(geo,mats))
- function extra(g,col,x,y,z,r=0){let o=new T.Mesh(g,new T.MeshStandardMaterial({color:col,flatShading:true}));o.position.set(x,y,z);o.rotation.z=r;m.add(o);return o}
- if(type===2){
- extra(new T.CylinderGeometry(.13,.29,.32,6),0x398e19,1.24,.16,.36,-1.1)
- extra(new T.CylinderGeometry(.055,.09,.44,5),0x55a71a,1.53,.28,.43,-1.25)
+ if(!isPic)uv=[]
+ else uv.fill(-1,front.length*2)
+ function ring(a,b,r,s,color,n=6){
+  const p=new V(...a),q=new V(...b),axis=q.clone().sub(p).normalize(),u=axis.clone().cross(new V(0,0,1)).normalize(),v=axis.clone().cross(u),col=new Color(color)
+  function pt(o,r,i){return o.clone().addScaledVector(u,r*Math.cos(i*2*Math.PI/n)).addScaledVector(v,r*Math.sin(i*2*Math.PI/n))}
+  for(let i=0;i<n;i++){
+   const x=pt(p,r,i),y=pt(p,r,i+1),z=pt(q,s,i),w=pt(q,s,i+1)
+   for(let a of [x,y,z,y,z,w,p,x,y,q,z,w]){pos.push(a.x,a.y,a.z);rgb.push(col.r,col.g,col.b)}
+  }
  }
- if(type===3){
- for(let j=-1;j<2;j++)extra(new T.OctahedronGeometry(j?.125:.20),j?0xffedc0:0xf8faff,j*.47,.39,-.2+.11*Math.abs(j)).scale.z=1.45
+ if(type===2){ring([1.08,.08,.33],[1.39,.22,.39],.29,.13,0x398e19);ring([1.35,.21,.4],[1.71,.35,.44],.09,.055,0x55a71a,5)}
+ function gem(x,y,z,r,col,n){
+  ring([x,y-r,z],[x,y,z],0,r,col,n);ring([x,y,z],[x,y+r,z],r,0,col,n)
  }
- if(type===4)for(let j=0;j<12;j++){
- let a=pt(2+j%7,2+j%3).p
- extra(new T.IcosahedronGeometry(.085),0x99b938,...a)
- }
- }
- $('skinName').textContent=names[type]
+ if(type===3)for(let j=-1;j<=1;j++)gem(j*.47,.39,-.2+.11*Math.abs(j),j?.125:.20,j?0xffedc0:0xf8faff,4)
+ if(type===4)for(let j=0;j<12;j++)gem(...pt(2+j%7,2+j%3).p,.085,0x99b938,6)
+ for(let m of mesh)upload(m,pos,rgb,uv,type)
 }
-let origins,aspect,sim,elapsed=0,readyNow=false
-function fit(){if(!rendered)return;let w=stage.clientWidth,h=stage.clientHeight;aspect=w/h;view.setPixelRatio(Math.min(2,devicePixelRatio));view.setSize(w,h,false);paint()}
+function fit(){
+ if(!rendered)return
+ let w=stage.clientWidth,h=stage.clientHeight,r=Math.min(devicePixelRatio,2)
+ aspect=w/h;stage.width=Math.round(w*r);stage.height=Math.round(h*r);paint()
+}
 function paint(){if(!rendered)return;
  let fly=!!sim
  lens(cam,elapsed,fly,aspect)
  let large=page==='cover',edit=page==='editor'
- cam.zoom=large?Math.min(1.72,.95/aspect):edit?1.23:1;cam.updateProjectionMatrix()
- scene.visible=page!=='ask'
+ const zoom=large?Math.min(1.72,.95/aspect):edit?1.23:1
+ Object.assign(cam,projector(new V(0,5,0),new V(0,19,20),cam.width/zoom,cam.top*2/zoom))
  let n=Math.min(press,14),phaseT=performance.now()*.001*(17+n*4)
  for(let i=0;i<2;i++){
- let s=i?1:-1,m=mesh[i],d=shade[i]
+ let s=i?1:-1,m=mesh[i]
  if(fly){let b=sim.bodies[i];m.position.copy(b.translation());m.quaternion.copy(b.rotation());let f=Math.max(0,1-elapsed/.24)**2;m.position.lerp(origins[i].p,f);m.quaternion.slerp(origins[i].q,f)}
  else{
  let shake=n*.009*Math.sin(phaseT)
  let float=large?Math.sin(performance.now()/740+i)*.09:0
  m.position.set(s*((large?1.34:1.43)+shake),5+cam.top*(large?.014-s*.034:edit?.39:.35)+n*.022+shake+float,0)
- m.rotation.set(.86+shake+float+(edit&&i?Math.PI:0),-s*1.07,large?-.18:shake,'XYZ')
+ m.quaternion.setFromEuler(new Euler(.86+shake+float+(edit&&i?Math.PI:0),-s*1.07,large?-.18:shake,'XYZ'))
  }
- d.rotation.set(-Math.PI/2,0,0);d.position.set(m.position.x,.003,m.position.z)
- d.scale.set(1.3,.65,1);d.material.opacity=fly?.48/(1+m.position.y*.64):0
  }
- view.render(scene,cam)
+ render(page==='ask'?[]:mesh,cam,stage.width,stage.height,fly)
 }
 const lights=[...$('bars').children]
 function bars(){lights.forEach((b,i)=>b.classList.toggle('on',i<press))}
@@ -657,23 +1099,17 @@ const previews=new Map()
 function thumbnail(t){
  if(t!==5&&previews.has(t))return previews.get(t)
  // Share the renderer. Preserve the user's active pose and geometry.
- const oldMesh=mesh,oldGeo=geo,oldPos=pos,oldName=$('skinName').textContent
+ const oldMesh=mesh,oldPos=pos,oldName=$('skinName').textContent
  const cv=document.createElement('canvas');cv.width=250;cv.height=166
- const sc=new T.Scene(),cam2=new T.OrthographicCamera(-1.85,1.85,1.23,-1.23,.1,20)
- cam2.position.set(.5,6,2.9);cam2.lookAt(0,.2,0)
- const lamp=new T.DirectionalLight(0xffffff,2.1);lamp.position.set(-2,5,2)
- sc.add(lamp,new T.HemisphereLight(0xfffaff,0x9757e4,1.85))
- let size=view.getSize(new T.Vector2()),side=Math.min(size.x,size.y*.66,250),h=side*166/250
+ const side=Math.min(stage.width,stage.height*1.5,250),height=Math.round(side*166/250)
  try{
-  mesh=[new T.Group()];geo=new T.BufferGeometry();model(t)
-  mesh[0].rotation.y=.31;sc.add(mesh[0])
-  view.setViewport(0,0,side,h);view.render(sc,cam2)
-  let ratio=view.getPixelRatio()
-  cv.getContext('2d').drawImage(stage,0,stage.height-h*ratio,side*ratio,h*ratio,0,0,250,166)
+  mesh=[frameModel()];model(t)
+  mesh[0].quaternion.setFromEuler(new Euler(0,.31,0))
+  render(mesh,projector(new V(0,.2,0),new V(.5,6,2.9),3.7,2.46),side,height)
+  cv.getContext('2d').drawImage(stage,0,stage.height-height,side,height,0,0,250,166)
  }finally{
-  mesh[0].traverse(o=>{if(o.isMesh){o.geometry.dispose();for(let mat of [o.material].flat())mat.dispose()}})
-  geo.dispose();mesh=oldMesh;geo=oldGeo;pos=oldPos;$('skinName').textContent=oldName
-  view.setViewport(0,0,size.x,size.y);paint()
+  gl.deleteBuffer(mesh[0].buffer);mesh=oldMesh;pos=oldPos;$('skinName').textContent=oldName
+  paint()
  }
  let src=cv.toDataURL();if(t!==5)previews.set(t,src);return src
 }
@@ -806,14 +1242,14 @@ function settle(){
  answer.metrics={skin:skin<6?skin:null,taps:press,outcome:k,repeats:i.n,copy:({3:12,5:13,10:14})[i.n]??(4*k+replies[k].findIndex(r=>r[0]===title))}
  track('throw',answer.metrics)
  let [a,b]=sim.bodies
- let dist=new T.Vector3().copy(a.translation()).distanceTo(b.translation()),near=sim.near
+ let dist=new Vector3().copy(a.translation()).distanceTo(b.translation()),near=sim.near
  answer.won=check(i,k,prev,run,dist,near,new Date().getHours())
  save();phase='result';music();$('share').onclick();announce(answer.won)
  clickSound([666,250,418][k],.17)
 }
 go.onclick=start
 let touched=false,blocked=false
-function music(){if(!started)return;
+function music(){if(!started||!beat.hasAttribute('src'))return;
  if(!data.sound||document.hidden||phase==='flying'){beat.pause();return}
  if(!beat.paused)return
  beat.volume=.34
@@ -950,13 +1386,51 @@ function copyInvite(){
  }
  try{navigator.clipboard.writeText(urlBox.value).then(()=>copyNote.textContent='文案和链接已复制，去微信粘贴吧！',manual)}catch{manual()}
 }
-$('link').onclick=()=>{
- urlBox.value='大事看自己，小事听天意。纠结了？来「准了！」掷两下，看天意站不站你这边😈 https://zhangfengyuan551-cloud.github.io/zhunle/'
- inv.showModal();copyInvite()
+const wechat=/MicroMessenger/i.test(navigator.userAgent)
+const homeURL='https://zhangfengyuan551-cloud.github.io/zhunle/'
+const pitches=[
+ '大事看自己，小事听天意。来「准了！」掷两下，看天意站不站你这边😈',
+ '选不出来？来「准了！」，让两块金灿灿的木筊表个态。','犹豫不决？来「准了！」给生活加点辣。','做了个美甲，顺便拿它掷了个筊。你也来「准了！」试试？',
+ '今天有点酸，拿两根酸黄瓜问了问天意。来「准了！」玩一把？','我把照片做成了木筊，你也来「准了！」做一对？',
+ '我刚用广东人的拖鞋问了下天意，你也来「准了！」试试？','我命由我不由天，除非它说可以。🍌 来「准了！」掷两下？',
+ '连续三次圣筊，这泼天的富贵终于轮到我了。💎 来「准了！」试试手气！','坏了，问着问着露出鸡脚了。来「准了！」掷两下？',
+ '睡不着？来「准了！」掷两个饺子，睡个好筊。','这回我可没瞎说，我是瞎筊。🦐 来「准了！」试试？',
+ '早八的事，让牛角包做主。来「准了！」掷两下！','两半心各有主意，你来「准了！」评评理？',
+ '我决定躺平，咸鱼也同意。来「准了！」问问？','敲够了电子木鱼，来「准了！」掷两下！'
+]
+function invitePanel(){
+ $('wechatTip').hidden=!wechat
+ copyNote.textContent='也可以长按文案，手动复制。'
+ if(!inv.open)inv.showModal()
+}
+$('link').onclick=async()=>{
+ let text=pitches[skin]||pitches[0]
+ urlBox.value=text+' '+homeURL
+ if(!wechat&&navigator.share){
+  try{await navigator.share({title:'准了！',text,url:homeURL});return}
+  catch(e){if(e.name==='AbortError')return}
+ }
+ invitePanel()
 }
 $('copyUrl').onclick=copyInvite
 urlBox.onclick=()=>urlBox.select()
 $('inviteBack').onclick=()=>inv.close()
+let posterFile
+function prepareFile(png){
+ posterFile=null
+ if(wechat||!navigator.share||!navigator.canShare)return
+ try{
+ const bytes=Uint8Array.from(atob(png.split(',')[1]),v=>v.charCodeAt(0))
+ const f=new File([bytes],'准了.png',{type:'image/png'})
+ if(navigator.canShare({files:[f]}))posterFile=f
+ }catch{}
+}
+$('sharePic').onclick=async()=>{
+ if(!posterFile)return
+ try{await navigator.share({files:[posterFile]})}
+ catch(e){if(e.name!=='AbortError')$('picHint').textContent='未能分享，请保存图片或长按转发。'}
+}
+
 function card(){
  const cv=document.createElement('canvas');cv.width=900;cv.height=1390
  const c=cv.getContext('2d'),a=['#fff31a','#ff6268','#f0a1ff'][answer.k],blue='#44f4ff'
@@ -989,7 +1463,7 @@ function card(){
  cloud(31,640,4);cloud(732,929,4)
  let w=stage.width,h=stage.height,x1=w,x2=0,y1=h,y2=0
  for(let m of mesh)for(let i=0;i<pos.length;i+=3){
- let v=new T.Vector3(...pos.slice(i,i+3)).applyMatrix4(m.matrixWorld).project(cam)
+ let v=project(new Vector3().fromArray(pos,i),m)
  let x=(v.x+1)*w/2,y=(1-v.y)*h/2
  x1=Math.min(x1,x);x2=Math.max(x2,x);y1=Math.min(y1,y);y2=Math.max(y2,y)
  }
@@ -1008,7 +1482,7 @@ function card(){
  for(let i=20;i<80;i+=20)c.stroke(new Path2D('M'+i+' 23l14 25'))
  c.restore()}
  text(c,'大事看自己，小事听天意。',450,1334,40,'#fff31a')
- $('pic').src=cv.toDataURL('image/png')
+ const png=cv.toDataURL('image/png');$('pic').src=png;prepareFile(png);$('sharePic').hidden=!posterFile
 }
 
 $('share').onclick=()=>{mode(false);openPanel('投掷结果',true);tag.hidden=!answer.won.length;hideMedal.checked=false
@@ -1019,7 +1493,8 @@ $('hideCount').onchange=card
 $('save').onclick=()=>{let a=document.createElement('a');a.href=$('pic').src;a.download='准了.png';a.click()}
 function mode(on){clearPrize();
  $('preview').classList.toggle('sharing',on)
- $('save').hidden=/MicroMessenger/i.test(navigator.userAgent)
+ $('save').hidden=wechat
+ $('picHint').textContent=wechat?'长按海报，选择发送给朋友或保存图片':posterFile?'可隐藏次数和徽章，再分享图片':'保存图片或长按海报发给朋友'
  modal.scrollTop=0
 }
 $('send').onclick=()=>mode(true)
@@ -1047,7 +1522,7 @@ requestAnimationFrame(idle)
 for(let [el,kind] of [['send','share'],['link','invite'],['save','save']])$(el).addEventListener('click',e=>{if(e.isTrusted)track(kind,answer?.metrics)})
 
 const boot=$('boot'),statusLine=$('bootStatus'),bootTips=['理性娱乐，拒绝封建迷信。','问件小事，比如今天奶茶加糖吗？','左右滑动，给木筊换个造型。','连点三下，停手就掷！','多问几次，解锁隐藏彩蛋。','试试把猫咪贴在木筊上。']
-let tipIndex=0,photoOK=false,songOK=false,skipSong=false,songError=false,slowNet=false,started=false,attempt=0
+let tipIndex=0,photoOK=false,songOK=false,skipSong=false,songError=false,slowNet=false,started=false
 const tipLoop=setInterval(()=>{$('tip').textContent=bootTips[++tipIndex%bootTips.length]},2600)
 function refreshBoot(){
  if(started)return
@@ -1057,29 +1532,17 @@ function refreshBoot(){
  $('retryAudio').hidden=!(songError||slowNet&&!songOK)
  $('quietBoot').hidden=!(core&&!songOK&&(songError||slowNet))
  statusLine.textContent=failed?'木筊加载失败':songError?'音乐没加载好':!core?'正在准备木筊…':'正在准备音乐…'
- if(!core||!(songOK||skipSong))return
+ if(!core)return
  started=true;clearInterval(tipLoop);clearTimeout(bootDelay);boot.hidden=true;main.inert=false;music()
 }
 const bootDelay=setTimeout(()=>{slowNet=true;refreshBoot()},8000)
 $('reloadBoot').onclick=()=>retry.click()
 $('quietBoot').onclick=()=>{skipSong=true;data.sound=false;refreshBoot()}
-async function fetchSong(){
- const id=++attempt
- songError=false;refreshBoot()
- try{
-  let res=await fetch('loop.mp3'+(id>1?'?r='+Date.now():''))
-  if(!res.ok)throw Error()
-  let blob=await res.blob()
-  if(attempt!==id)return
-  beat.src=URL.createObjectURL(blob)
-  beat.onerror=()=>{if(id!==attempt)return;songError=true;refreshBoot()}
-  beat.onloadedmetadata=()=>{if(id!==attempt)return;songOK=true;refreshBoot()}
-  beat.load()
-  // Some embedded browsers defer media events until the first tap.
-  setTimeout(()=>{if(id===attempt&&!songError&&blob.size){songOK=true;refreshBoot()}},700)
- }catch{if(id===attempt){songError=true;refreshBoot()}}
+function fetchSong(){
+ beat.src='loop.mp3';beat.preload='auto'
+ beat.onerror=()=>{$('sound').classList.add('tapSound')}
+ beat.oncanplay=()=>{songOK=true}
 }
-$('retryAudio').onclick=()=>{statusLine.textContent='音乐重新加载中…';fetchSong()}
 
 const retry=$('loadRetry')
 function failLoad(){
@@ -1095,23 +1558,14 @@ function checkReady(){
  if(queued&&page==='play'){queued=false;fly()}
 }
 model(skin);reset();main.inert=true;fetchSong()
-const suffix=new URL(location.href).searchParams.has('retry')?'?r='+Date.now():''
-import('./three.mjs'+suffix).then(lib=>{
- T=lib;({Quaternion,Euler,Vector3}=T)
- view=new T.WebGLRenderer({canvas:stage,antialias:true,alpha:true,preserveDrawingBuffer:true})
-scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,8,-8,.1,90)
-cam.position.set(0,19,20);cam.lookAt(0,5,0)
-scene.add(new T.HemisphereLight(0xfff2ff,0x7437ac,1.7))
-for(let [x,y,z,c,i] of [[-4,8,4,0xffefe0,2.6],[4,4,-5,0xff7bfb,3.5],[4,1,2,0x72dcff,1]]){
-let l=new T.DirectionalLight(c,i);l.position.set(x,y,z);scene.add(l)}
-map=new T.CanvasTexture(crop);map.colorSpace=T.SRGBColorSpace
-mesh=[0,1].map(()=>new T.Group()),geo=new T.BufferGeometry()
-shape=new T.Mesh(geo,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,flatShading:true,roughness:.62}))
-shade=[0,1].map(()=>new T.Mesh(new T.CircleGeometry(1,36),new T.MeshBasicMaterial({color:0x0b0014,transparent:true,opacity:.48,depthWrite:false})))
-scene.add(...mesh,...shade)
-
+function initRenderer(){
+ setup();mesh=[frameModel(),frameModel()]
  rendered=true;model(skin);fit();$('standin').style.display='none';checkReady()
-}).catch(failLoad)
+}
+stage.addEventListener('webglcontextlost',e=>e.preventDefault())
+stage.addEventListener('webglcontextrestored',()=>{map.needsUpdate=true;initRenderer()})
+try{initRenderer()}catch(e){console.error(e);failLoad()}
 loadPhoto().then(()=>{photoOK=true;refreshBoot()}).catch(failLoad)
+setTimeout(()=>{if(!started&&readyNow){photoOK=true;refreshBoot()}},1800)
 
 })()</script></html>
