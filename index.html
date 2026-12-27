@@ -118,6 +118,15 @@ dialog.result:before,#preview:not(.sharing) .options,#preview.sharing .normal{di
 #preview p{text-align:center;color:#43faff;font-size:14px;margin:8px}
 #preview .options .row{margin-top:8px}
 #preview #send,#preview #link{background:#fff31a;color:#26023a}
+#guide,#feedback{position:absolute;bottom:0;height:4.5cqh;font-size:clamp(12px,1.75cqh,15px);padding:0 6px}
+#guide{right:62%;color:#51faff}#feedback{left:38%;white-space:nowrap}
+.rules{font-size:15px;line-height:1.6;color:#f6dfff}
+.rules em{color:#4efaff;font-style:normal;font-weight:900}
+.faces{display:flex;align-items:center;gap:12px;margin:9px 0;background:#210233;border:1px solid #8136a7;border-radius:14px;padding:12px 8px}
+.faces svg{width:27%;max-width:90px}
+.faces b{font-size:20px;color:#fff31a;margin-right:9px}
+.faces span{font-size:14px;color:#e4b0fb}
+.rules footer{text-align:center;color:#ffed34;font-weight:bold;margin-top:15px}
 </style>
 <main class=cover><canvas id=stage></canvas>
 <svg id="standin" viewBox="0 0 250 177" aria-hidden="true"><defs><g id="block"><path fill="currentColor" d="M117 4 65 7 24 27 4 63 6 95 21 120 53 142 54 95 70 53Z"/><path fill="#fff" opacity=".27" d="M117 4 65 7 24 27 4 63 53 29Z"/><path opacity=".27" d="M117 4 66 39 40 83 42 123 53 142 54 95 70 53Z"/><path opacity=".12" d="M4 63 40 83 53 142 21 120 6 95Z"/></g></defs><use href="#block"/><use href="#block" transform="translate(250 32) scale(-1 1)"/></svg><button hidden id=loadRetry>重新加载</button><header>
@@ -133,7 +142,7 @@ dialog.result:before,#preview:not(.sharing) .options,#preview.sharing .normal{di
 <use href="#wing"/><use href="#wing" transform="translate(160 0) scale(-1 1)"/></svg>
 <h1>准了<span>!</span></h1><h2>大事看自己，小事听天意。</h2></div>
 <div id=carousel><button id=prev aria-label="上一款">‹</button><button id=next aria-label="下一款">›</button></div>
-<div id=skinName></div><button id=enter class=primary >问个小事</button></section>
+<div id=skinName></div><button id=enter class=primary >问个小事</button><button id=guide>怎么玩？</button></section>
 <section id=ask class=paper><h2>想问点什么？</h2>
 <textarea rows=2 id=q maxlength=36 placeholder="写下你纠结的事…" aria-label="输入问题"></textarea>
 <div class=row>试试这些<button id=mix>换一批 ↻</button></div><div id=suggestions></div>
@@ -521,6 +530,13 @@ function openPanel(t,preview=false){
  if(phase==='charging')reset()
  modal.classList.toggle('result',preview)
  $('heading').textContent=t;$('preview').hidden=!preview;$('list').replaceChildren();if(!modal.open)modal.showModal()
+}
+$('guide').onclick=()=>{
+ openPanel('怎么玩？')
+ const face=(flat,right)=>'<g transform="'+(right?'translate(96 5) scale(-1 1)':'translate(4 0)')+'"><path fill="'+(flat?'#ff3944':'#bb202c')+'" d="M40 2Q-26 15 22 61Q17 28 40 2Z" stroke="#ff9090" stroke-width="1.3"/>'+(flat?'':'<path fill="#ff5145" d="M40 2Q-26 15 22 61L10 35 18 17Z"/><path fill="#ff9a82" d="M40 2Q8 8 5 24L18 17Z"/>')+'</g>'
+ $('list').innerHTML='<div class="rules"><p>「准了！」是个帮你拿小主意的电子玩具，灵感来自闽南掷筊。</p><p>问件能用“行不行”回答的小事。<br><em>连点三下或更多，停手就掷！</em></p>'+
+ [['圣筊','一平一凸','行，去吧！',true,false],['阴筊','两面都凸','这回先算了。',false,false],['笑筊','两面都平','没说准，随缘吧！',true,true]].map(([name,sides,meaning,l,r])=>'<div class="faces"><svg aria-hidden="true" viewBox="0 0 100 70">'+face(l,false)+face(r,true)+'</svg><div><b>'+name+'</b><span>'+sides+'</span><br>'+meaning+'</div></div>').join('')+'<footer>大事看自己，小事听天意。</footer></div>'
+ $('list').scrollTop=0
 }
 $('closeBtn').onclick=()=>modal.close()
 $('historyBtn').onclick=()=>{
