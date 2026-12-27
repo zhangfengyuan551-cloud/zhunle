@@ -118,8 +118,12 @@ dialog.result:before,#preview:not(.sharing) .options,#preview.sharing .normal{di
 #preview p{text-align:center;color:#43faff;font-size:14px;margin:8px}
 #preview .options .row{margin-top:8px}
 #preview #send,#preview #link{background:#fff31a;color:#26023a}
-#guide,#feedback{position:absolute;bottom:0;height:4.5cqh;font-size:clamp(12px,1.75cqh,15px);padding:0 6px}
-#guide{right:62%;color:#51faff}#feedback{left:38%;white-space:nowrap}
+#guideActions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+#guideActions label{display:flex;align-items:center;font-size:14px;color:#ebd6ff;padding:8px 0}
+#guideActions input{width:18px;height:18px;accent-color:#fff31a;margin-right:6px}
+#guideActions button{background:#fff31a;color:#280133;font-size:18px;padding:10px 22px;font-weight:900}
+dialog.intro #list{max-height:calc(96svh - 156px)}
+@media(max-height:720px){.rules p{margin:6px 0}.rules .faces{padding:6px;margin:6px 0}.rules .faces svg{max-width:72px}}
 .rules{font-size:15px;line-height:1.6;color:#f6dfff}
 .rules em{color:#4efaff;font-style:normal;font-weight:900}
 .faces{display:flex;align-items:center;gap:12px;margin:9px 0;background:#210233;border:1px solid #8136a7;border-radius:14px;padding:12px 8px}
@@ -142,7 +146,7 @@ dialog.result:before,#preview:not(.sharing) .options,#preview.sharing .normal{di
 <use href="#wing"/><use href="#wing" transform="translate(160 0) scale(-1 1)"/></svg>
 <h1>准了<span>!</span></h1><h2>大事看自己，小事听天意。</h2></div>
 <div id=carousel><button id=prev aria-label="上一款">‹</button><button id=next aria-label="下一款">›</button></div>
-<div id=skinName></div><button id=enter class=primary >问个小事</button><button id=guide>怎么玩？</button></section>
+<div id=skinName></div><button id=enter class=primary >问个小事</button></section>
 <section id=ask class=paper><h2>想问点什么？</h2>
 <textarea rows=2 id=q maxlength=36 placeholder="写下你纠结的事…" aria-label="输入问题"></textarea>
 <div class=row>试试这些<button id=mix>换一批 ↻</button></div><div id=suggestions></div>
@@ -155,7 +159,7 @@ dialog.result:before,#preview:not(.sharing) .options,#preview.sharing .normal{di
 <section id=playing><button id=editq><b id=question></b> ✎</button><small id=count></small>
 <div id=space></div><div id=power></div><div id=hint aria-live=polite></div><div id=pad><button id=go>掷</button></div><div id=bars><i></i><i></i><i></i></div></section>
 <div id=toast hidden></div></main>
-<dialog id=modal><div class=row><h2 id=heading></h2><button id=closeBtn>返回</button></div><div id=list></div><section id=preview>
+<dialog id=modal><div class=row><h2 id=heading></h2><button id=closeBtn>返回</button></div><div id=list></div><div id=guideActions hidden><label><input id=skipIntro type=checkbox>不再提示</label><button id=gotIt>我知道了</button></div><section id=preview>
 <img id=pic alt="裁决海报">
 <div class=normal><button id=again class=primary>再掷一次</button><div class=row><button id=another>换个问题</button><button id=send>晒结果 ↗</button></div></div>
 <div class=options><div id=earned></div><div class=row><label><input id=hideCount type=checkbox>隐藏投掷次数</label></div>
@@ -499,7 +503,7 @@ $('prev').onclick=()=>swap(-1);$('next').onclick=()=>swap(1)
 let touch
 $('carousel').onpointerdown=e=>{touch=e.clientX;if(e.target===$('carousel'))e.target.setPointerCapture(e.pointerId)}
 $('carousel').onpointerup=e=>{if(Math.abs(touch-e.clientX)>30)swap(touch>e.clientX?1:-1);touch=null}
-$('enter').onclick=()=>show('ask')
+$('enter').onclick=()=>data.skipIntro?show('ask'):intro()
 $('back').onclick=()=>{if(page==='editor')restore();show('cover')}
 $('editq').onclick=()=>show('ask')
 const pools=[
@@ -531,7 +535,10 @@ function openPanel(t,preview=false){
  modal.classList.toggle('result',preview)
  $('heading').textContent=t;$('preview').hidden=!preview;$('list').replaceChildren();if(!modal.open)modal.showModal()
 }
-$('guide').onclick=()=>{
+function intro(){
+ modal.classList.add('intro')
+ $('guideActions').hidden=false
+ $('skipIntro').checked=false
  openPanel('怎么玩？')
  const face=(flat,right)=>'<g transform="'+(right?'translate(96 5) scale(-1 1)':'translate(4 0)')+'"><path fill="'+(flat?'#ff3944':'#bb202c')+'" d="M40 2Q-26 15 22 61Q17 28 40 2Z" stroke="#ff9090" stroke-width="1.3"/>'+(flat?'':'<path fill="#ff5145" d="M40 2Q-26 15 22 61L10 35 18 17Z"/><path fill="#ff9a82" d="M40 2Q8 8 5 24L18 17Z"/>')+'</g>'
  $('list').innerHTML='<div class="rules"><p>「准了！」是个帮你拿小主意的电子玩具，灵感来自闽南掷筊。</p><p>问件能用“行不行”回答的小事。<br><em>连点三下或更多，停手就掷！</em></p>'+
@@ -660,7 +667,11 @@ modal.oncancel=e=>{if(modal.classList.contains('result')&&$('preview').classList
 let dest='play'
 $('another').onclick=()=>{dest='ask';modal.close()}
 $('again').onclick=()=>modal.close()
-modal.onclose=()=>{main.append($("toast"));$("toast").hidden=true;if(phase==='result'){show(dest);dest='play'}}
+$('gotIt').onclick=()=>{
+ if($('skipIntro').checked){data.skipIntro=true;save()}
+ modal.close();show('ask')
+}
+modal.onclose=()=>{modal.classList.remove('intro');$('guideActions').hidden=true;main.append($("toast"));$("toast").hidden=true;if(phase==='result'){show(dest);dest='play'}}
 window.addEventListener('resize',fit)
 async function loadPhoto(){
 try{let src=localStorage.getItem('zhunlePic');if(src){let im=new Image;im.src=src;await im.decode();photo=im;cx.drawImage(im,0,0);if(map)map.needsUpdate=true}}catch{}
