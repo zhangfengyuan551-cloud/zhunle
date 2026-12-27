@@ -49,3 +49,13 @@ dialog h2{font-size:20px}dialog button:not(.primary),#list .entry{color:var(--ye
 #again{font-size:22px;margin:12px auto 21px}dialog.result{background:transparent;padding:6px}dialog.result>.row{display:none}
 #earned{color:var(--yellow);text-align:center;font-size:14px}
 @media(max-height:670px){#preview img{height:52svh}#ask{gap:6px}#editor{gap:6px}}
+
+/* Cover composition */
+#brand{inset:0;pointer-events:none}
+#brand h1{position:absolute;top:24%;width:100%;margin:0;translate:0 -50%;font-size:min(29cqw,14.5cqh)}
+#brand svg{position:absolute;top:72%;left:50%;translate:-50% -50%;width:min(80cqw,41cqh);height:9cqh;opacity:.85}
+#brand h2{position:absolute;top:79%;translate:0 -50%;width:100%;margin:0;color:var(--yellow);font-size:min(6.1cqw,3cqh);font-weight:900}
+#carousel{top:33%;height:32%}
+#carousel button{color:#fff311b8}
+#skinName{bottom:auto;top:65.5%;translate:0 -50%;font-size:min(3.5cqw,1.7cqh)}
+#enter{bottom:max(5%,env(safe-area-inset-bottom))}

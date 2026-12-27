@@ -84,7 +84,7 @@ function paint(){
  let fly=!!sim
  lens(cam,elapsed,fly,aspect)
  let large=page==='cover',edit=page==='editor'
- cam.zoom=large?1.57:edit?1.23:1;cam.updateProjectionMatrix()
+ cam.zoom=large?Math.min(1.72,.95/aspect):edit?1.23:1;cam.updateProjectionMatrix()
  scene.visible=page!=='ask'
  let n=Math.min(press,14),phaseT=performance.now()*.001*(17+n*4)
  for(let i=0;i<2;i++){
@@ -93,8 +93,8 @@ function paint(){
  else{
  let shake=n*.009*Math.sin(phaseT)
  let float=large?Math.sin(performance.now()/740+i)*.09:0
- m.position.set(s*((large?1.34:1.43)+shake),5+cam.top*(large?-.137:edit?.39:.35)+n*.022+shake+float,0)
- m.rotation.set(.86+shake+float+(edit&&i?Math.PI:0),-s*1.07,shake,'XYZ')
+ m.position.set(s*((large?1.34:1.43)+shake),5+cam.top*(large?.014-s*.034:edit?.39:.35)+n*.022+shake+float,0)
+ m.rotation.set(.86+shake+float+(edit&&i?Math.PI:0),-s*1.07,large?-.18:shake,'XYZ')
  }
  d.rotation.set(-Math.PI/2,0,0);d.position.set(m.position.x,.003,m.position.z)
  d.scale.set(1.3,.65,1);d.material.opacity=fly?.48/(1+m.position.y*.64):0
