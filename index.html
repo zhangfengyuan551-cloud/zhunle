@@ -687,7 +687,7 @@ shape=new T.Mesh(geo,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:
 shade=[0,1].map(()=>new T.Mesh(new T.CircleGeometry(1,36),new T.MeshBasicMaterial({color:0x0b0014,transparent:true,opacity:.48,depthWrite:false})))
 scene.add(...mesh,...shade)
 
- rendered=true;model(skin);fit();$('standin').hidden=true;checkReady()
+ rendered=true;model(skin);fit();$('standin').style.display='none';checkReady()
 }).catch(failLoad)
 import('./rapier.mjs'+suffix).then(async lib=>{
  R=lib.default;await R.init();physics=true;checkReady()
