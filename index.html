@@ -104,7 +104,7 @@ dialog.result:before{inset:0;opacity:.5}
 .play #standin{top:36%;width:min(45cqw,27cqh)}
 #loadRetry{position:absolute;top:8%;left:50%;transform:translateX(-50%);z-index:9;font-size:14px;background:#ffe635;color:#280340;border-radius:20px;padding:7px 14px;white-space:nowrap}
 .play #loadRetry{top:43%}.ask #loadRetry,.editor #loadRetry{display:none}
-.cover #sound.tapSound:after{content:'轻点开启音乐';position:absolute;right:0;top:100%;font-size:12px;white-space:nowrap;color:#efcaff}
+.cover #sound.tapSound:after{content:attr(data-tip);position:absolute;right:0;top:100%;font-size:12px;white-space:nowrap;color:#efcaff}
 #hint.charged{background:#48faff;font-weight:1000;box-shadow:3px 3px #a347ec;position:relative}
 #hint.charged:after{content:'';position:absolute;top:99%;left:45%;border:7px solid transparent;border-top-color:#48faff}
 #power{font-size:min(7cqw,3.8cqh)}
@@ -171,7 +171,9 @@ dialog.result{padding-bottom:3px}
 #author{right:63%;padding:0 8px}
 #feedback{left:39%}
 #skinName{z-index:2;font-weight:800;font-size:min(3.9cqw,2cqh);letter-spacing:.09em;white-space:nowrap;padding:8px 14px}
-#skinName:after{content:' ▦';color:#52f6ff;font-size:1.25em}
+#skinName{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+#skinName:after{content:'图鉴 ›';display:inline-block;padding:0 .72em;border-radius:999px;background:#52f6ff;color:#26023a;font-size:clamp(13px,3.6cqw,16px);font-weight:900;line-height:1.85;letter-spacing:.04em}
+#skinName:active:after{background:#fff31a}
 .wardrobe{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:4px}
 .wardrobe button:not(.primary){min-width:0;position:relative;font-size:clamp(11px,3.4vw,14px);padding:4px 0 9px;background:#230339;border-color:#77339e}
 .wardrobe img{display:block;width:96%;aspect-ratio:250/166;margin:auto}
@@ -233,11 +235,12 @@ dialog.result{padding-bottom:3px}
 <dialog id=reward aria-label="获得新造型"></dialog><dialog id=contactBox><div class=row><h2>联系作者</h2><button id=contactBack>返回</button></div><img id=authorQR alt="作者微信二维码" width=670 height=670><p>微信长按识别，或扫码加我</p><a href="mailto:funy_zhang@yeah.net">funy_zhang@yeah.net</a></dialog><dialog id=inviteBox><h2>邀朋友玩</h2><div id=wechatTip hidden>点右上角「···」 → 发送给朋友<br><small>想带上这句文案？点下方「复制邀请」</small></div><p>发给朋友，让他们问自己的小事。<br>你的问题和结果不会一起发出去。</p><textarea rows=6 id=inviteUrl aria-label="邀请文案和链接" readonly></textarea><p id=copyNote role=status></p><div class=row><button id=inviteBack>返回海报</button><button id=copyUrl>复制邀请</button></div></dialog><audio id=beat preload=auto loop playsinline></audio>
 <script>
 (()=>{
-let track=()=>{};import('./feedback.mjs').then(m=>track=m.track).catch(()=>{})
+let track=()=>{};import('./feedback.mjs?v=17').then(m=>track=m.track).catch(()=>{})
 
 const $=id=>document.getElementById(id),q=$('q'),go=$('go'),stage=$('stage'),ink='#191521',cream='#fffbea',yellow='#fff042',modal=$('modal')
 let data={q:'',items:[],badges:[],sound:true},local=true
 try{data=JSON.parse(localStorage.getItem('zhunle1'))||data}catch{local=false}
+data.sound=true
 function save(){try{localStorage.setItem('zhunle1',JSON.stringify(data))}catch{local=false}}
 let typedThrow=false
 q.oninput=e=>{data.draft=q.value;data.typed=!!e;save()}
@@ -1009,7 +1012,7 @@ function reset(){queued=false;$('hint').classList.remove('charged');
 }
 function fly(){
  if(!readyNow){queued=true;power.textContent=failed?'加载失败':'正在加载投掷…';$('hint').textContent='问题已保存';return}
- beat.pause();phase='flying';go.disabled=q.disabled=true;main.inert=true;main.classList.add('fly')
+ beat.autoplay=false;beat.pause();phase='flying';go.disabled=q.disabled=true;main.inert=true;main.classList.add('fly')
  let input=release(press);origins=mesh.map(m=>({p:m.position.clone(),q:m.quaternion.clone()}))
 
  sim=simulate(input,true,(pair,speed)=>{let now=performance.now();if(now-lastHit>68){lastHit=now;clickSound((pair?510:235)+speed*11,.075)}})
@@ -1248,27 +1251,43 @@ function settle(){
  clickSound([666,250,418][k],.17)
 }
 go.onclick=start
-let touched=false,blocked=false
-function music(){if(!started||!beat.hasAttribute('src'))return;
- if(!data.sound||document.hidden||phase==='flying'){beat.pause();return}
+const soundBtn=$('sound')
+function audioHint(text){
+ soundBtn.dataset.tip=text
+ soundBtn.classList.toggle('tapSound',!!text)
+ soundBtn.setAttribute('aria-label',data.sound?'关闭声音':'开启声音')
+ soundBtn.setAttribute('aria-pressed',String(data.sound))
+}
+function music(){
+ if(!beat.hasAttribute('src'))return
+ if(!data.sound||document.hidden||phase==='flying'){
+  beat.pause()
+  audioHint('')
+  return
+ }
  if(!beat.paused)return
  beat.volume=.34
  if(beat.error)beat.load()
- beat.play().then(()=>{blocked=false;$('sound').classList.remove('tapSound')}).catch(e=>{
- if(e.name==='AbortError'||!data.sound||document.hidden||phase==='flying')return
- if(!touched){$('sound').classList.add('tapSound');return}
- if(!blocked)toast('音乐没响？再轻点一下屏幕')
- blocked=true
+ beat.play()?.catch(e=>{
+  if(e.name==='AbortError'||!beat.paused||!data.sound||document.hidden||phase==='flying')return
+  audioHint(e.name==='NotAllowedError'?'轻触页面播放':'音乐加载失败')
  })
 }
-document.addEventListener('click',e=>{
- touched=true
- if(!$('sound').contains(e.target))music()
-},true)
+function resumeMusic(e){
+ if(data.sound&&!soundBtn.contains(e.target))music()
+}
+document.addEventListener('click',resumeMusic,true)
+document.addEventListener('touchend',resumeMusic,{passive:true})
+document.addEventListener('keydown',resumeMusic)
 document.addEventListener('visibilitychange',music)
 document.addEventListener('WeixinJSBridgeReady',music,{once:true})
-document.addEventListener('touchend',e=>{if(!$('sound').contains(e.target)){touched=true;music()}},{passive:true})
-$('sound').onclick=()=>{if(data.sound&&beat.paused&&$('sound').classList.contains('tapSound')){music();return}$('sound').classList.remove('tapSound');data.sound=!data.sound;save();music();clickSound();update()}
+window.addEventListener('pageshow',music)
+soundBtn.onclick=()=>{
+ data.sound=!data.sound
+ beat.autoplay=data.sound
+ audioHint('')
+ music();clickSound();update()
+}
 function show(where){clearPrize();
  page=where;main.className=where;reset();q.value=where==='ask'?(data.draft??data.q):data.q
  $('question').textContent=data.q||'心里默念的那件小事'
@@ -1315,17 +1334,33 @@ function openPanel(t,preview=false){clearPrize();
  modal.classList.toggle('result',preview)
  $('heading').textContent=t;$('preview').hidden=!preview;$('list').replaceChildren();if(!modal.open)modal.showModal()
 }
+let step=0
 function intro(){
+ step=0
  modal.classList.add('intro')
  $('guideActions').hidden=false
  $('skipIntro').checked=false
  openPanel('怎么玩？')
- const face=(flat,right)=>'<g transform="'+(right?'translate(96 5) scale(-1 1)':'translate(4 0)')+'"><path fill="'+(flat?'#ff3944':'#bb202c')+'" d="M40 2Q-26 15 22 61Q17 28 40 2Z" stroke="#ff9090" stroke-width="1.3"/>'+(flat?'':'<path fill="#ff5145" d="M40 2Q-26 15 22 61L10 35 18 17Z"/><path fill="#ff9a82" d="M40 2Q8 8 5 24L18 17Z"/>')+'</g>'
- $('list').innerHTML='<div class="rules"><p class="egg">多问几次，解锁隐藏成就，收集奇奇怪怪的新造型！</p><p>「准了！」是个帮你拿小主意的电子玩具，灵感来自闽南掷筊。</p><p>问件能用“行不行”回答的小事。<br><em>连点三下或更多，停手就掷！</em></p>'+
- [['圣筊','一平一凸','行，去吧！',true,false],['阴筊','两面都凸','这回先算了。',false,false],['笑筊','两面都平','没说准，随缘吧！',true,true]].map(([name,sides,meaning,l,r])=>'<div class="faces"><svg aria-hidden="true" viewBox="0 0 100 70">'+face(l,false)+face(r,true)+'</svg><div><b>'+name+'</b><span>'+sides+'</span><br>'+meaning+'</div></div>').join('')+'<footer>大事看自己，小事听天意。</footer></div>'
- $('list').scrollTop=0
+ guide()
 }
-$('closeBtn').onclick=()=>modal.close()
+function guide(){
+ const face=(flat,right)=>'<g transform="'+(right?'translate(96 5) scale(-1 1)':'translate(4 0)')+'"><path fill="'+(flat?'#ff3944':'#bb202c')+'" d="M40 2Q-26 15 22 61Q17 28 40 2Z" stroke="#ff9090" stroke-width="1.3"/>'+(flat?'':'<path fill="#ff5145" d="M40 2Q-26 15 22 61L10 35 18 17Z"/><path fill="#ff9a82" d="M40 2Q8 8 5 24L18 17Z"/>')+'</g>'
+ const cups='<div class="rules"><p class="egg">多问几次，解锁隐藏成就，收集奇奇怪怪的新造型！</p><p>「准了！」是个帮你拿小主意的电子玩具，灵感来自闽南掷筊。</p><p>问件能用“行不行”回答的小事。<br><em>连点三下或更多，停手就掷！</em></p>'+
+ [['圣筊','一平一凸','行，去吧！',true,false],['阴筊','两面都凸','这回先算了。',false,false],['笑筊','两面都平','没说准，随缘吧！',true,true]].map(([name,sides,meaning,l,r])=>'<div class="faces"><svg aria-hidden="true" viewBox="0 0 100 70">'+face(l,false)+face(r,true)+'</svg><div><b>'+name+'</b><span>'+sides+'</span><br>'+meaning+'</div></div>').join('')+'<footer>大事看自己，小事听天意。</footer></div>'
+ const pages=[
+ ['适合问什么？','<div class="rules"><p>挑一件拿不定主意的小事，问一道<em>是非题</em>。</p><div class="faces"><b>今晚可以吃顿火锅吗？</b></div><p>能用「可以」或「不可以」回答，就很合适。掷到「再议」，就先想一想。</p></div>'],
+ ['一次只问一件事','<div class="rules"><p>比如，周末还没想好去哪儿。</p><div class="faces"><span>范围太大</span>周末去哪儿玩？</div><div class="faces"><span>换个问法</span><b>周末去露营好吗？</b></div><p>把你最想做的那个选择，放进问题里。</p></div>'],
+ ['怎么玩？',cups],
+ ['玩归玩，主意自己拿','<div class="rules"><p class="egg">理性娱乐，拒绝封建迷信。</p><p>掷筊结果仅供娱乐，无法预测未来。重要的事，请根据实际情况自己判断。</p><footer>适度娱乐，记得休息。</footer></div>']
+ ]
+ $('heading').textContent=pages[step][0]
+ $('list').innerHTML=pages[step][1]
+ $('list').scrollTop=0
+ $('gotIt').textContent=step===3?'我知道了':'下一页'
+ $('skipIntro').parentElement.hidden=step!==3
+ $('guideActions').style.justifyContent=step===3?'':'flex-end'
+}
+$('closeBtn').onclick=()=>modal.classList.contains('intro')&&step>0?(step--,guide()):modal.close()
 $('historyBtn').onclick=()=>{
  openPanel('事件簿')
  if(!data.items.length)$('list').textContent='还没问过小事，先去掷一回吧。'
@@ -1384,7 +1419,7 @@ function copyInvite(){
   urlBox.focus();urlBox.select();urlBox.setSelectionRange(0,urlBox.value.length)
   copyNote.textContent='请长按上方文案，选择「复制」。'
  }
- try{navigator.clipboard.writeText(urlBox.value).then(()=>copyNote.textContent='文案和链接已复制，去微信粘贴吧！',manual)}catch{manual()}
+ try{navigator.clipboard.writeText(urlBox.value).then(()=>{track('invite',{...answer.metrics,copy:93});copyNote.textContent='文案和链接已复制，去微信粘贴吧！'},manual)}catch{manual()}
 }
 const wechat=/MicroMessenger/i.test(navigator.userAgent)
 const homeURL='https://zhangfengyuan551-cloud.github.io/zhunle/'
@@ -1405,9 +1440,10 @@ function invitePanel(){
 }
 $('link').onclick=async()=>{
  let text=pitches[skin]||pitches[0]
- urlBox.value=text+' '+homeURL
+ urlBox.value=text+' '+homeURL+'?src=copy'
+ if(wechat){try{history.replaceState(history.state,'',homeURL+'?src=wx')}catch{}}
  if(!wechat&&navigator.share){
-  try{await navigator.share({title:'准了！',text,url:homeURL});return}
+  try{await navigator.share({title:'准了！',text,url:homeURL+'?src=invite'});return}
   catch(e){if(e.name==='AbortError')return}
  }
  invitePanel()
@@ -1427,7 +1463,7 @@ function prepareFile(png){
 }
 $('sharePic').onclick=async()=>{
  if(!posterFile)return
- try{await navigator.share({files:[posterFile]})}
+ try{const task=navigator.share({files:[posterFile]});track('share',{...answer.metrics,copy:94});await task}
  catch(e){if(e.name!=='AbortError')$('picHint').textContent='未能分享，请保存图片或长按转发。'}
 }
 
@@ -1475,13 +1511,23 @@ function card(){
  const hasMedal=answer.won.length&&!hideMedal.checked
  text(c,($('hideCount').checked?'':'第 '+answer.n+' 次投掷  ·  ')+'连点 '+press+' 下',hasMedal?289:450,1153,35,'#f4c9ff',0,436)
  if(hasMedal){let j=answer.won[0];c.save();c.translate(657,1153);c.rotate(-.07);c.fillStyle='#230438';c.fillRect(-128,-42,266,84);c.drawImage(medal(j),-124,-35,70,70);text(c,catalog[j][0],38,0,30,colors[catalog[j][3]],0,180);c.restore()}
+ c.save();c.translate(24,422);c.scale(.68,.65)
  for(let sign of [-1,1]){
  c.save();c.translate(450,1215);c.scale(sign,1);c.shadowColor='#aa36ff';c.shadowBlur=14;c.lineWidth=7;c.strokeStyle=blue
  c.stroke(new Path2D('M0 18H92V10H107V0M110 60H296V52H316V40M323 73H383'))
  c.strokeStyle='#cf76ff';c.stroke(new Path2D('M0 53H171V43H194V32M0 71H148V90M180 72H267V92M79 19L105 52'))
  for(let i=20;i<80;i+=20)c.stroke(new Path2D('M'+i+' 23l14 25'))
  c.restore()}
- text(c,'大事看自己，小事听天意。',450,1334,40,'#fff31a')
+ c.restore()
+ text(c,'长按识别，一起玩 →',330,1289,31,'#44f4ff')
+ text(c,'大事看自己，小事听天意。',330,1334,40,'#fff31a')
+ // 33 × 33 modules plus a four-module quiet zone on every side.
+ c.fillStyle='#fff';c.fillRect(655,1198,164,164)
+ c.fillStyle='#170322'
+ '3xcoy2n 20kwjlt 2va5pp9 2vhwcpp 2v9r3vh 20dsc3l 3xbl6yn aarcw 2tnpyyz 1vl8iun 3kenhh7 k0j38o 2pb4vcp mnxuq cswf28 ihl0bg 3xenun0 eevp7f 218tl9y ea0djm 34ukj9o 2fftw0x rymasb 1jx4mah 2gfmiuy cgbo8 3x8x6j4 20jm3od 2vhee46 2vm82eh 2voguwc 20doptd 3xi0ac4'.split(' ').forEach((row,y)=>{
+ const bits=parseInt(row,36)
+ for(let x=0;x<33;x++)if(Math.floor(bits/2**(32-x))%2)c.fillRect(671+x*4,1214+y*4,4,4)
+ })
  const png=cv.toDataURL('image/png');$('pic').src=png;prepareFile(png);$('sharePic').hidden=!posterFile
 }
 
@@ -1504,6 +1550,7 @@ let dest='play'
 $('another').onclick=()=>{dest='ask';modal.close()}
 $('again').onclick=()=>modal.close()
 $('gotIt').onclick=()=>{
+ if(step<3){step++;guide();return}
  if($('skipIntro').checked){data.skipIntro=true;save()}
  modal.close();show('ask')
 }
@@ -1519,7 +1566,10 @@ let lastPaint=0
 function idle(now){if(page==='cover'&&!modal.open&&now-lastPaint>32){paint();lastPaint=now}requestAnimationFrame(idle)}
 requestAnimationFrame(idle)
 
-for(let [el,kind] of [['send','share'],['link','invite'],['save','save']])$(el).addEventListener('click',e=>{if(e.isTrusted)track(kind,answer?.metrics)})
+for(let [el,kind] of [['send','share'],['link','invite'],['save','save']])$(el).addEventListener('click',e=>{if(e.isTrusted){
+ const code=el==='link'?(wechat?90:navigator.share?91:92):el==='send'?95:null
+ track(kind,code?{...answer?.metrics,copy:code}:answer?.metrics)
+}})
 
 const boot=$('boot'),statusLine=$('bootStatus'),bootTips=['理性娱乐，拒绝封建迷信。','问件小事，比如今天奶茶加糖吗？','左右滑动，给木筊换个造型。','连点三下，停手就掷！','多问几次，解锁隐藏彩蛋。','试试把猫咪贴在木筊上。']
 let tipIndex=0,photoOK=false,songOK=false,skipSong=false,songError=false,slowNet=false,started=false
@@ -1537,11 +1587,20 @@ function refreshBoot(){
 }
 const bootDelay=setTimeout(()=>{slowNet=true;refreshBoot()},8000)
 $('reloadBoot').onclick=()=>retry.click()
-$('quietBoot').onclick=()=>{skipSong=true;data.sound=false;refreshBoot()}
+$('quietBoot').onclick=()=>{skipSong=true;data.sound=false;beat.autoplay=false;music();update();refreshBoot()}
 function fetchSong(){
- beat.src='loop.mp3';beat.preload='auto'
- beat.onerror=()=>{$('sound').classList.add('tapSound')}
+ beat.volume=.34
+ beat.autoplay=data.sound&&!document.hidden
+ beat.preload='auto'
+ beat.onerror=()=>{if(data.sound)audioHint('音乐加载失败')}
+ beat.onplaying=()=>{
+  if(!data.sound||document.hidden||phase==='flying'){beat.pause();return}
+  audioHint('轻点关闭音乐')
+ }
  beat.oncanplay=()=>{songOK=true}
+ beat.src='loop.mp3'
+ audioHint('')
+ music()
 }
 
 const retry=$('loadRetry')

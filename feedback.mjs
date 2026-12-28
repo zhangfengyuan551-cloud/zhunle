@@ -18,7 +18,7 @@ box.innerHTML=`<div class=row><h2>有话对天说</h2><button id=exitSurvey>返�
 <small>提交后，制作人会在腾讯云收到以上内容和提交时间。请勿填写敏感信息。</small>
 <button class=primary>上达天听</button><output role=status></output></form>
 <label><input type=checkbox id=stats> 自愿参与玩法统计</label>
-<small>开启后记录随机访客及会话编号、时间、前台时长、造型、连击、结果、同题次数、成就及分享点击。不会上传提问和照片。可随时关闭，反馈表不含统计编号。</small>`
+<small>开启后记录随机访客及会话编号、时间、前台时长、造型、连击、结果、同题次数、成就、进入来源及分享操作。不会上传提问和照片。可随时关闭，反馈表不含统计编号。</small>`
 document.body.append(box)
 const form=box.querySelector('form'),opt=box.querySelector('#stats'),out=box.querySelector('output')
 button.onclick=()=>{out.textContent='';box.showModal()};box.querySelector('#exitSurvey').onclick=()=>box.close()
@@ -32,12 +32,18 @@ form.onsubmit=async e=>{
  try{await send({...fields,id:key,kind:'feedback'});form.reset();last=null;out.textContent='已送达！谢谢你。'}
  catch{out.textContent='未确认送达，内容已保留，请稍后重试。'}finally{for(let x of form.elements)x.disabled=false}
 }
+const entry=new URL(location.href)
+const source=new Map([['qr',81],['wx',82],['invite',83],['copy',84]]).get(entry.searchParams.get('src'))||80
+if(source!==80){
+ entry.searchParams.delete('src')
+ try{history.replaceState(history.state,'',entry)}catch{}
+}
 let visitor,session,start
 export function track(kind,fields={}){
  if(visitor)send({kind,visitor,session,id:id(),...fields}).catch(()=>{})
 }
 function enable(v){
- visitor=v;session=id();start=document.hidden?null:Date.now();track('open')
+ visitor=v;session=id();start=document.hidden?null:Date.now();track('open',{copy:source})
 }
 try{const v=localStorage.getItem('zhOpt');if(v){opt.checked=true;enable(v)}}catch{}
 opt.onchange=()=>{
