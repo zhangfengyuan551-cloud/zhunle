@@ -198,6 +198,13 @@ dialog.result{padding-bottom:3px}
 #inviteBox textarea{height:clamp(92px,22svh,146px)}
 #preview #sharePic{color:#44f5ff}
 @media(max-height:580px){#wechatTip:after{position:absolute;top:5px;right:12px;font-size:30px}#inviteBox{overflow:auto;padding:12px}}
+#statNote{border-top:1px solid #864fa9;margin-top:14px;padding-top:12px;font:14px/1.55 system-ui;color:#f3e1ff}
+#statNote b{display:block;color:#52f6ff;font-size:17px;margin-bottom:5px}
+#guideActions.choose{display:grid;grid-template-columns:2fr 3fr;gap:6px}
+#guideActions.choose label{grid-column:1/-1}
+#guideActions.choose button{padding:11px 2px;font-size:clamp(14px,4vw,16px);border-radius:14px}
+#guideActions #onlyPlay{color:white;background:transparent;border:1px solid #c48ee4}
+dialog.intro:has(.choose) #list{max-height:calc(96svh - 202px)}
 </style>
 <div id=boot><strong>准了！</strong><svg viewBox="0 0 250 177" aria-hidden="true"><use href="#block"/><use href="#block" transform="translate(250 32) scale(-1 1)"/></svg><div id=bootStatus role=status>正在准备木筊…</div><div id=loadBits>… 木筊　… 音乐</div><div><button hidden id=reloadBoot>重新加载</button><button id=retryAudio hidden>重试音乐</button><button id=quietBoot hidden>静音进入</button></div><div id=tip>理性娱乐，拒绝封建迷信。</div></div><main class=cover inert><canvas id=stage></canvas>
 <svg id="standin" viewBox="0 0 250 177" aria-hidden="true"><defs><g id="block"><path fill="currentColor" d="M117 4 65 7 24 27 4 63 6 95 21 120 53 142 54 95 70 53Z"/><path fill="#fff" opacity=".27" d="M117 4 65 7 24 27 4 63 53 29Z"/><path opacity=".27" d="M117 4 66 39 40 83 42 123 53 142 54 95 70 53Z"/><path opacity=".12" d="M4 63 40 83 53 142 21 120 6 95Z"/></g></defs><use href="#block"/><use href="#block" transform="translate(250 32) scale(-1 1)"/></svg><button hidden id=loadRetry>重新加载</button><header>
@@ -226,7 +233,7 @@ dialog.result{padding-bottom:3px}
 <section id=playing><button id=editq><b id=question></b> ✎</button><small id=count></small>
 <div id=space></div><div id=power></div><div id=hint aria-live=polite></div><div id=pad><button id=go>掷</button></div><div id=bars><i></i><i></i><i></i></div></section>
 <div id=toast hidden></div></main>
-<dialog id=modal><div class=row><h2 id=heading></h2><button id=closeBtn>返回</button></div><div id=list></div><div id=guideActions hidden><label><input id=skipIntro type=checkbox>不再提示</label><button id=gotIt>我知道了</button></div><section id=preview>
+<dialog id=modal><div class=row><h2 id=heading></h2><button id=closeBtn>返回</button></div><div id=list></div><div id=guideActions hidden><label><input id=skipIntro type=checkbox>不再提示</label><button id=onlyPlay hidden>仅开始玩</button><button id=gotIt>我知道了</button></div><section id=preview>
 <img id=pic alt="裁决海报">
 <div class=normal><button id=again class=primary>再掷一次</button><div class=row><button id=another>换个问题</button><button id=send>晒结果 ↗</button></div><button id=resultAuthor>联系作者</button></div>
 <div class=options><div id=earned></div><div class=row><label><input id=hideCount type=checkbox>隐藏投掷次数</label></div>
@@ -235,7 +242,32 @@ dialog.result{padding-bottom:3px}
 <dialog id=reward aria-label="获得新造型"></dialog><dialog id=contactBox><div class=row><h2>联系作者</h2><button id=contactBack>返回</button></div><img id=authorQR alt="作者微信二维码" width=670 height=670><p>微信长按识别，或扫码加我</p><a href="mailto:funy_zhang@yeah.net">funy_zhang@yeah.net</a></dialog><dialog id=inviteBox><h2>邀朋友玩</h2><div id=wechatTip hidden>点右上角「···」 → 发送给朋友<br><small>想带上这句文案？点下方「复制邀请」</small></div><p>发给朋友，让他们问自己的小事。<br>你的问题和结果不会一起发出去。</p><textarea rows=6 id=inviteUrl aria-label="邀请文案和链接" readonly></textarea><p id=copyNote role=status></p><div class=row><button id=inviteBack>返回海报</button><button id=copyUrl>复制邀请</button></div></dialog><audio id=beat preload=auto loop playsinline></audio>
 <script>
 (()=>{
-let track=()=>{};import('./feedback.mjs?v=17').then(m=>track=m.track).catch(()=>{})
+let track=()=>{},statsModule,choice,choicePending=false
+function readChoice(){
+ try{
+ const v=localStorage.getItem('zhOpt')
+ return /^[a-f0-9]{32}$/.test(v)?v:localStorage.getItem('zhDeclined')?'off':null
+ }catch{return null}
+}
+function chooseStats(yes){
+ choice=yes?Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''):'off'
+ try{
+ if(yes){localStorage.setItem('zhOpt',choice);localStorage.removeItem('zhDeclined')}
+ else{localStorage.removeItem('zhOpt');localStorage.setItem('zhDeclined','1')}
+ }catch{toast('浏览器无法保存选择，仅本页生效')}
+ statsModule?.applyChoice(choice)
+}
+function initStats(){
+ choice=readChoice()
+ window.addEventListener('storage',e=>{
+ if(e.key===null||['zhOpt','zhDeclined'].includes(e.key)){
+ choice=readChoice();statsModule?.applyChoice(choice)
+ }
+ })
+ import('./feedback18.mjs').then(m=>{
+ statsModule=m;track=m.track;m.init(choice,chooseStats)
+ }).catch(()=>console.warn('反馈与统计模块加载失败'))
+}
 
 const $=id=>document.getElementById(id),q=$('q'),go=$('go'),stage=$('stage'),ink='#191521',cream='#fffbea',yellow='#fff042',modal=$('modal')
 let data={q:'',items:[],badges:[],sound:true},local=true
@@ -1302,7 +1334,7 @@ let touch=null
 $('carousel').onpointercancel=()=>touch=null
 $('carousel').onpointerdown=e=>{touch=null;if(e.target===$('carousel')){touch=e.clientX;e.target.setPointerCapture(e.pointerId)}}
 $('carousel').onpointerup=e=>{if(touch!==null&&Math.abs(touch-e.clientX)>30)swap(touch>e.clientX?1:-1);touch=null}
-$('enter').onclick=()=>data.skipIntro?show('ask'):intro()
+$('enter').onclick=()=>data.skipIntro&&choice?show('ask'):intro()
 $('back').onclick=()=>{if(page==='editor')restore();show('cover')}
 $('editq').onclick=()=>show('ask')
 const pools=[
@@ -1336,10 +1368,10 @@ function openPanel(t,preview=false){clearPrize();
 }
 let step=0
 function intro(){
- step=0
+ step=data.skipIntro?3:0
  modal.classList.add('intro')
  $('guideActions').hidden=false
- $('skipIntro').checked=false
+ $('skipIntro').checked=!!data.skipIntro
  openPanel('怎么玩？')
  guide()
 }
@@ -1356,11 +1388,15 @@ function guide(){
  $('heading').textContent=pages[step][0]
  $('list').innerHTML=pages[step][1]
  $('list').scrollTop=0
- $('gotIt').textContent=step===3?'我知道了':'下一页'
+ choicePending=step===3&&!choice
+ $('guideActions').classList.toggle('choose',choicePending)
+ $('onlyPlay').hidden=!choicePending
+ if(choicePending)$('list').insertAdjacentHTML('beforeend','<div id="statNote"><b>愿意参与玩法统计吗？</b>同意后，我们用本浏览器的固定随机编号统计回访，向腾讯云发送访问来源、会话编号、时间和时长、造型、连击、结果、同题次数、成就及分享操作，用于改进玩法。不会上传问题和照片。可在首页「反馈与隐私」关闭。</div>')
+ $('gotIt').textContent=choicePending?'同意统计并开始玩':step===3?'我知道了':'下一页'
  $('skipIntro').parentElement.hidden=step!==3
  $('guideActions').style.justifyContent=step===3?'':'flex-end'
 }
-$('closeBtn').onclick=()=>modal.classList.contains('intro')&&step>0?(step--,guide()):modal.close()
+$('closeBtn').onclick=()=>modal.classList.contains('intro')&&step>0&&!data.skipIntro?(step--,guide()):modal.close()
 $('historyBtn').onclick=()=>{
  openPanel('事件簿')
  if(!data.items.length)$('list').textContent='还没问过小事，先去掷一回吧。'
@@ -1549,8 +1585,11 @@ modal.oncancel=e=>{if(modal.classList.contains('result')&&$('preview').classList
 let dest='play'
 $('another').onclick=()=>{dest='ask';modal.close()}
 $('again').onclick=()=>modal.close()
-$('gotIt').onclick=()=>{
+$('onlyPlay').onclick=()=>finishGuide(false)
+$('gotIt').onclick=()=>finishGuide(true)
+function finishGuide(agree){
  if(step<3){step++;guide();return}
+ if(choicePending)chooseStats(agree)
  if($('skipIntro').checked){data.skipIntro=true;save()}
  modal.close();show('ask')
 }
@@ -1583,7 +1622,7 @@ function refreshBoot(){
  $('quietBoot').hidden=!(core&&!songOK&&(songError||slowNet))
  statusLine.textContent=failed?'木筊加载失败':songError?'音乐没加载好':!core?'正在准备木筊…':'正在准备音乐…'
  if(!core)return
- started=true;clearInterval(tipLoop);clearTimeout(bootDelay);boot.hidden=true;main.inert=false;music()
+ started=true;clearInterval(tipLoop);clearTimeout(bootDelay);boot.hidden=true;main.inert=false;music();initStats()
 }
 const bootDelay=setTimeout(()=>{slowNet=true;refreshBoot()},8000)
 $('reloadBoot').onclick=()=>retry.click()
