@@ -264,7 +264,7 @@ function initStats(){
  choice=readChoice();statsModule?.applyChoice(choice)
  }
  })
- import('./feedback18.mjs').then(m=>{
+ import('./feedback181.mjs').then(m=>{
  statsModule=m;track=m.track;m.init(choice,chooseStats)
  }).catch(()=>console.warn('反馈与统计模块加载失败'))
 }
